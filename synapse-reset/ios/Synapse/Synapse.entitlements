@@ -26,7 +26,13 @@
     <true/>
     <key>com.apple.developer.healthkit.access</key>
     <array/>
-    <key>com.apple.developer.usernotifications.time-sensitive</key>
-    <true/>
+    <!--
+      Time Sensitive Notifications (Retainer Care Focus breakthrough) is declared in
+      app.config.js but intentionally omitted from the checked-in native entitlements
+      until the App Store provisioning profile includes
+      com.apple.developer.usernotifications.time-sensitive. Build 3 failed signing
+      without that profile capability. Re-enable here after Apple Developer App ID +
+      profile are updated, then ship a new native build.
+    -->
   </dict>
 </plist>

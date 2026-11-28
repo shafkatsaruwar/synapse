@@ -75,8 +75,9 @@ module.exports = {
         "com.apple.developer.ubiquity-kvstore-identifier": "$(TeamIdentifierPrefix)com.mohammedsaruwar.synapse",
         "com.apple.developer.healthkit": true,
         "com.apple.developer.healthkit.access": [],
-        // Retainer Care persistent alerts (Focus breakthrough). Requires a new native build.
-        "com.apple.developer.usernotifications.time-sensitive": true,
+        // Retainer Care Focus breakthrough — re-enable after App Store profile includes
+        // com.apple.developer.usernotifications.time-sensitive (build 3 failed without it).
+        // "com.apple.developer.usernotifications.time-sensitive": true,
       },
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
