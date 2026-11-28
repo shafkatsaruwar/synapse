@@ -104,7 +104,7 @@ const RADIAL_BUTTON_SIZE = 48;
 /** Half-button — wrap is anchored so the disc center sits on the geometric origin. */
 const RADIAL_BUTTON_CENTER = RADIAL_BUTTON_SIZE / 2;
 /** Label column width; wrap is centered on the origin with marginLeft = -width/2. */
-const RADIAL_WRAP_WIDTH = 88;
+const RADIAL_WRAP_WIDTH = 104;
 /**
  * Symmetrical arc above the + (100°). Appointment is straight up (π/2);
  * Scan↔More and Medication↔Log Symptom are equal angular mirrors.
@@ -119,11 +119,11 @@ const RADIAL_BACKDROP_COLOR = "rgba(17, 24, 39, 0.48)";
 const RADIAL_LABEL_PILL_BG = "rgba(28, 28, 30, 0.78)";
 
 const RADIAL_ADD_ACTION_META = [
-  { key: "scan" as const, label: "Scan", icon: "scan-outline" as const },
-  { key: "medication" as const, label: "Medication", icon: "medical-outline" as const },
-  { key: "appointment" as const, label: "Appointment", icon: "calendar-outline" as const },
-  { key: "symptom" as const, label: "Log Symptom", icon: "pulse-outline" as const },
-  { key: "more" as const, label: "More", icon: "ellipsis-horizontal" as const },
+  { key: "scan" as const, label: "Scan a document", icon: "scan-outline" as const },
+  { key: "medication" as const, label: "Add a medication", icon: "medical-outline" as const },
+  { key: "appointment" as const, label: "Add an appointment", icon: "calendar-outline" as const },
+  { key: "symptom" as const, label: "Log a symptom", icon: "pulse-outline" as const },
+  { key: "more" as const, label: "More options", icon: "ellipsis-horizontal" as const },
 ] as const;
 
 /** Place each action on a circle of `radius` centered on the + (standard math angles). */
@@ -752,16 +752,16 @@ export default function SidebarLayout({
             />
             {renderIconBadge(badgeCount)}
           </View>
-          {simpleMode ? (
-            <Text
-              style={[styles.mobileNavLabel, active && styles.mobileNavLabelActive]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.76}
-            >
-              {item.label}
-            </Text>
-          ) : null}
+          {/* Project Simplicity: permanent text labels on every bottom-tab icon. */}
+          <Text
+            style={[styles.mobileNavLabel, active && styles.mobileNavLabelActive]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.76}
+            maxFontSizeMultiplier={1.35}
+          >
+            {item.label}
+          </Text>
         </Pressable>
       );
     },
@@ -1537,6 +1537,7 @@ function makeStyles(C: Theme, themeId: ThemeId) {
     mobileNavItem: {
       alignItems: "center",
       justifyContent: "center",
+      minHeight: 44,
       paddingVertical: 9,
       paddingHorizontal: 14,
       borderRadius: 22,

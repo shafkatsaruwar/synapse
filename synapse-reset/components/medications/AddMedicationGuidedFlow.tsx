@@ -157,6 +157,8 @@ export default function AddMedicationGuidedFlow(props: AddMedicationGuidedFlowPr
   const [reminderPickerDoseId, setReminderPickerDoseId] = useState<string | null>(null);
   const [customUnitMode, setCustomUnitMode] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState(false);
+  /** Project Simplicity: photos, scan, and notes stay collapsed until asked for. */
+  const [showOptionalExtras, setShowOptionalExtras] = useState(false);
 
   const ownerLocked = initialOwner != null;
   const showOwnerChips = isCaregiver && Boolean(caredForName?.trim()) && !ownerLocked;
@@ -188,6 +190,7 @@ export default function AddMedicationGuidedFlow(props: AddMedicationGuidedFlowPr
     );
     setReminderPickerDoseId(null);
     setCustomUnitMode({});
+    setShowOptionalExtras(false);
   }, [
     visible,
     mode,
@@ -574,36 +577,51 @@ export default function AddMedicationGuidedFlow(props: AddMedicationGuidedFlowPr
           ))}
         </View>
       )}
-      <Text style={styles.fieldLabel}>Photo (optional)</Text>
-      {draft.imageUri ? (
-        <View style={styles.photoRow}>
-          <Image source={{ uri: draft.imageUri }} style={styles.photoPreview} accessibilityLabel="Medication photo" />
-          <Pressable
-            style={styles.secondaryButton}
-            onPress={() => updateDraft({ imageUri: "" })}
-            accessibilityRole="button"
-            accessibilityLabel="Remove medication photo"
-          >
-            <Text style={styles.secondaryButtonText}>Remove photo</Text>
-          </Pressable>
-        </View>
-      ) : (
-        <Pressable style={styles.secondaryButton} onPress={handlePickPhoto} accessibilityRole="button" accessibilityLabel="Add medication photo">
-          <Ionicons name="image-outline" size={18} color={C.tint} />
-          <Text style={styles.secondaryButtonText}>Add photo</Text>
-        </Pressable>
-      )}
-      {scanEnabled && (
-        <Pressable
-          style={[styles.secondaryButton, { marginTop: 12 }]}
-          onPress={onRequestScan}
-          accessibilityRole="button"
-          accessibilityLabel="Scan medication label"
-        >
-          <Ionicons name="scan-outline" size={18} color={C.tint} />
-          <Text style={styles.secondaryButtonText}>Scan label</Text>
-        </Pressable>
-      )}
+      <Pressable
+        style={[styles.secondaryButton, { marginTop: 8 }]}
+        onPress={() => setShowOptionalExtras((v) => !v)}
+        accessibilityRole="button"
+        accessibilityLabel={showOptionalExtras ? "Hide extra options" : "Show more options"}
+      >
+        <Ionicons name={showOptionalExtras ? "chevron-up" : "chevron-down"} size={18} color={C.tint} />
+        <Text style={styles.secondaryButtonText}>
+          {showOptionalExtras ? "Hide extra options" : "Show more options"}
+        </Text>
+      </Pressable>
+      {showOptionalExtras ? (
+        <>
+          <Text style={styles.fieldLabel}>Photo (optional)</Text>
+          {draft.imageUri ? (
+            <View style={styles.photoRow}>
+              <Image source={{ uri: draft.imageUri }} style={styles.photoPreview} accessibilityLabel="Medication photo" />
+              <Pressable
+                style={styles.secondaryButton}
+                onPress={() => updateDraft({ imageUri: "" })}
+                accessibilityRole="button"
+                accessibilityLabel="Remove medication photo"
+              >
+                <Text style={styles.secondaryButtonText}>Remove photo</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <Pressable style={styles.secondaryButton} onPress={handlePickPhoto} accessibilityRole="button" accessibilityLabel="Add medication photo">
+              <Ionicons name="image-outline" size={18} color={C.tint} />
+              <Text style={styles.secondaryButtonText}>Add photo</Text>
+            </Pressable>
+          )}
+          {scanEnabled && (
+            <Pressable
+              style={[styles.secondaryButton, { marginTop: 12 }]}
+              onPress={onRequestScan}
+              accessibilityRole="button"
+              accessibilityLabel="Scan medication label"
+            >
+              <Ionicons name="scan-outline" size={18} color={C.tint} />
+              <Text style={styles.secondaryButtonText}>Scan label</Text>
+            </Pressable>
+          )}
+        </>
+      ) : null}
     </>
   );
 
@@ -633,17 +651,33 @@ export default function AddMedicationGuidedFlow(props: AddMedicationGuidedFlowPr
       {draft.medicationType && (
         <>
           {isPrn ? (
-            renderDoseEditor(draft.doses[0] ?? createEmptyDose({ timeOfDay: "As Needed" }), 0, { showTimeOfDay: false, showNotes: true })
+            renderDoseEditor(draft.doses[0] ?? createEmptyDose({ timeOfDay: "As Needed" }), 0, {
+              showTimeOfDay: false,
+              showNotes: showOptionalExtras,
+            })
           ) : (
             <>
-              {draft.doses.map((dose, idx) => renderDoseEditor(dose, idx, { showTimeOfDay: true, showNotes: true }))}
+              {draft.doses.map((dose, idx) =>
+                renderDoseEditor(dose, idx, { showTimeOfDay: true, showNotes: showOptionalExtras }),
+              )}
               <Pressable style={styles.textButton} onPress={addDose} accessibilityRole="button" accessibilityLabel="Add another dose">
                 <Ionicons name="add-circle-outline" size={20} color={C.tint} />
                 <Text style={styles.textButtonLabel}>Add dose</Text>
               </Pressable>
             </>
           )}
-          {!isPrn && (
+          <Pressable
+            style={[styles.secondaryButton, { marginTop: 8 }]}
+            onPress={() => setShowOptionalExtras((v) => !v)}
+            accessibilityRole="button"
+            accessibilityLabel={showOptionalExtras ? "Hide extra options" : "Show more options"}
+          >
+            <Ionicons name={showOptionalExtras ? "chevron-up" : "chevron-down"} size={18} color={C.tint} />
+            <Text style={styles.secondaryButtonText}>
+              {showOptionalExtras ? "Hide extra options" : "Show more options"}
+            </Text>
+          </Pressable>
+          {!isPrn && showOptionalExtras ? (
             <>
               <Text style={styles.fieldLabel}>Route (optional)</Text>
               <TextInput
@@ -655,7 +689,7 @@ export default function AddMedicationGuidedFlow(props: AddMedicationGuidedFlowPr
                 accessibilityLabel="Medication route"
               />
             </>
-          )}
+          ) : null}
         </>
       )}
     </>

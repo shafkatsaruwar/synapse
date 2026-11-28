@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { resolveAppMode } from "@/lib/app-mode-defaults";
 import { settingsStorage, type AppMode } from "@/lib/storage";
 
 export type ModeAwareScreenKey =
@@ -28,11 +29,12 @@ export const SIMPLE_MODE_FOCUS_AREAS = [
 const AppModeContext = createContext<AppModeContextValue | null>(null);
 
 export function AppModeProvider({ children }: { children: React.ReactNode }) {
-  const [appMode, setAppModeState] = useState<AppMode>("full");
+  // New installs lean Simple; existing users are resolved from storage on mount.
+  const [appMode, setAppModeState] = useState<AppMode>("simple");
 
   useEffect(() => {
     settingsStorage.get().then((settings) => {
-      setAppModeState(settings.appMode ?? "full");
+      setAppModeState(resolveAppMode(settings));
     }).catch(() => {});
   }, []);
 
@@ -60,10 +62,11 @@ export function AppModeProvider({ children }: { children: React.ReactNode }) {
 export function useAppMode(): AppModeContextValue {
   const ctx = useContext(AppModeContext);
   if (!ctx) {
+    // Outside provider: treat as Simple so first-run UI stays approachable.
     return {
-      appMode: "full",
-      isSimpleMode: false,
-      isFullMode: true,
+      appMode: "simple",
+      isSimpleMode: true,
+      isFullMode: false,
       simpleModeFocusAreas: SIMPLE_MODE_FOCUS_AREAS,
       setAppMode: async () => {},
     };
