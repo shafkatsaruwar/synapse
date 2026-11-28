@@ -9,6 +9,10 @@ import { appointmentStorage, doctorsStorage, imagingStorage, type Appointment, t
 import { formatDate, getToday } from "@/lib/date-utils";
 import { raised } from "@/constants/raised";
 import { modalOverlay, modalSurface } from "@/lib/modal-colors";
+import VisualScanImportModal from "@/screens/VisualScanImportModal";
+import { PLAIN } from "@/constants/plain-language";
+import { PREFERRED_TOUCH_TARGET, a11yButton, MAX_FONT_SIZE_MULTIPLIER } from "@/lib/accessibility";
+import { featureFlags } from "@/constants/feature-flags";
 
 const IMAGING_TYPES = ["X-ray", "MRI", "CT", "Ultrasound"];
 
@@ -30,6 +34,7 @@ export default function ImagingScreen() {
   const [doctorId, setDoctorId] = useState<string | undefined>(undefined);
   const [appointmentId, setAppointmentId] = useState<string | undefined>(undefined);
   const [notes, setNotes] = useState("");
+  const [showScan, setShowScan] = useState(false);
 
   const loadData = useCallback(async () => {
     const [imagingRecords, doctorRecords, appointmentRecords] = await Promise.all([imagingStorage.getAll(), doctorsStorage.getAll(), appointmentStorage.getAll()]);
@@ -116,9 +121,37 @@ export default function ImagingScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
-          <Text style={styles.title}>Imaging</Text>
-          <Pressable style={styles.addBtn} onPress={openAdd} accessibilityRole="button" accessibilityLabel="Add imaging">
-            <Ionicons name="add" size={24} color="#fff" />
+          <Text style={styles.title} accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
+            Scans & imaging
+          </Text>
+          <Pressable
+            style={[styles.addBtn, { minWidth: PREFERRED_TOUCH_TARGET, minHeight: PREFERRED_TOUCH_TARGET, flexDirection: "row", gap: 4, paddingHorizontal: 12, width: undefined }]}
+            onPress={openAdd}
+            {...a11yButton("Enter scan details yourself")}
+          >
+            <Ionicons name="add" size={20} color="#fff" />
+            <Text style={{ color: "#fff", fontWeight: "800", fontSize: 13 }}>Add</Text>
+          </Pressable>
+        </View>
+
+        <View style={{ gap: 10, marginBottom: 16 }}>
+          <Pressable
+            style={[styles.primaryButton, { backgroundColor: C.surfaceElevated, borderWidth: 1, borderColor: C.border, alignItems: "center" }]}
+            onPress={openAdd}
+            {...a11yButton("Enter information yourself", { hint: "Type details from a paper report" })}
+          >
+            <Text style={[styles.primaryButtonText, { color: C.text }]}>Enter information yourself</Text>
+          </Pressable>
+          <Pressable
+            style={[styles.primaryButton, { alignItems: "center" }]}
+            onPress={() => setShowScan(true)}
+            {...a11yButton(PLAIN.actions.scanDocument, {
+              hint: "Uses on-device scan when available on this iPhone build",
+            })}
+          >
+            <Text style={styles.primaryButtonText}>
+              {featureFlags.documentScannerEnabled ? "Take a photo or choose a PDF" : "Scan a report (camera or photo)"}
+            </Text>
           </Pressable>
         </View>
 
@@ -126,9 +159,9 @@ export default function ImagingScreen() {
           <View style={styles.emptyCard}>
             <Ionicons name="scan-outline" size={34} color={C.textSecondary} />
             <Text style={styles.emptyTitle}>No imaging records yet</Text>
-            <Pressable style={styles.primaryButton} onPress={openAdd}>
-              <Text style={styles.primaryButtonText}>Add Imaging</Text>
-            </Pressable>
+            <Text style={[styles.cardMeta, { textAlign: "center" }]}>
+              Add a scan by typing, or capture one with your camera.
+            </Text>
           </View>
         ) : (
           <View style={styles.list}>
@@ -196,16 +229,31 @@ export default function ImagingScreen() {
                   <Ionicons name="trash-outline" size={18} color={C.red} />
                 </Pressable>
               ) : null}
-              <Pressable style={styles.cancelBtn} onPress={closeForm}>
-                <Text style={styles.cancelText}>Cancel</Text>
+              <Pressable style={styles.cancelBtn} onPress={closeForm} {...a11yButton(PLAIN.actions.cancel)}>
+                <Text style={styles.cancelText}>{PLAIN.actions.cancel}</Text>
               </Pressable>
-              <Pressable style={[styles.saveBtn, (!type.trim() || !date.trim()) && { opacity: 0.5 }]} onPress={saveRecord} disabled={!type.trim() || !date.trim()}>
-                <Text style={styles.saveText}>{editing ? "Save" : "Add"}</Text>
+              <Pressable
+                style={[styles.saveBtn, (!type.trim() || !date.trim()) && { opacity: 0.5 }]}
+                onPress={saveRecord}
+                disabled={!type.trim() || !date.trim()}
+                {...a11yButton(PLAIN.actions.save)}
+              >
+                <Text style={styles.saveText}>{PLAIN.actions.save}</Text>
               </Pressable>
             </View>
           </Pressable>
         </Pressable>
       </Modal>
+
+      <VisualScanImportModal
+        visible={showScan}
+        initialType="imaging"
+        onClose={() => setShowScan(false)}
+        onSaved={() => {
+          setShowScan(false);
+          void loadData();
+        }}
+      />
     </View>
   );
 

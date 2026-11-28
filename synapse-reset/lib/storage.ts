@@ -1274,15 +1274,15 @@ function createStores(KEYS: KeyMap, profileId: string) {
       await Promise.all(createdAppointments.map(scheduleStoredAppointmentNotifications));
       return first;
     },
-    update: async (id: string, updates: Partial<Appointment>) => {
+    update: async (id: string, updates: Partial<Appointment>): Promise<Appointment | null> => {
       const apts = await getItem<Appointment>(KEYS.APPOINTMENTS);
       const idx = apts.findIndex((a) => a.id === id);
-      if (idx >= 0) {
-        apts[idx] = { ...apts[idx], ...updates };
-        await setItem(KEYS.APPOINTMENTS, apts);
-        await cancelStoredAppointmentNotifications(id);
-        await scheduleStoredAppointmentNotifications(apts[idx]);
-      }
+      if (idx < 0) return null;
+      apts[idx] = { ...apts[idx], ...updates };
+      await setItem(KEYS.APPOINTMENTS, apts);
+      await cancelStoredAppointmentNotifications(id);
+      await scheduleStoredAppointmentNotifications(apts[idx]);
+      return apts[idx];
     },
     delete: async (id: string) => {
       const apts = await getItem<Appointment>(KEYS.APPOINTMENTS);

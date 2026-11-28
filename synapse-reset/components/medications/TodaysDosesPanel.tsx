@@ -86,7 +86,7 @@ function DoseCard({
             accessibilityLabel={`Mark ${dose.medicationName} dose as taken`}
             hitSlop={4}
           >
-            <Text style={styles.takeBtnText}>Mark As Taken</Text>
+            <Text style={styles.takeBtnText}>Mark as Taken</Text>
           </Pressable>
         ) : (
           <View style={styles.upcomingChip}>
@@ -314,9 +314,11 @@ function makeStyles(C: Theme) {
       backgroundColor: C.tint,
       borderRadius: 10,
       paddingHorizontal: 12,
-      paddingVertical: 8,
+      paddingVertical: 10,
+      minHeight: 44,
       maxWidth: "46%",
       flexShrink: 0,
+      justifyContent: "center",
     },
     takeBtnText: {
       color: "#fff",

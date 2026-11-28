@@ -16,6 +16,10 @@ import BackupReminderBanner from "@/components/BackupReminderBanner";
 import PlusBadge from "@/components/plus/PlusBadge";
 import { usePlusOptional } from "@/contexts/PlusContext";
 import { HEALTH_HUB_PLUS_ITEM_KEYS, requiresPlus } from "@/lib/plus/features";
+import { useAppMode } from "@/contexts/AppModeContext";
+import { PREFERRED_TOUCH_TARGET, a11yButton, MAX_FONT_SIZE_MULTIPLIER } from "@/lib/accessibility";
+import { featureFlags } from "@/constants/feature-flags";
+import VisualScanImportModal from "@/screens/VisualScanImportModal";
 
 export type HubItem = {
   key: string;
@@ -82,7 +86,7 @@ export const HEALTH_HUB: HubDefinition = {
     {
       key: "wellbeinghub",
       label: "Wellbeing",
-      description: "Eating, comfort, goals, retainer care, and more",
+      description: "Eating, comfort, goals, and daily habits",
       icon: "leaf-outline",
       target: "wellbeinghub",
     },
@@ -147,11 +151,13 @@ export default function FeatureHubScreen({
   const insets = useSafeAreaInsets();
   const { colors: C } = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
+  const { isSimpleMode } = useAppMode();
   const role = roleProp ?? (includeCaregiver ? "caregiver" : "self");
   const resolvedId = resolveNavKey(hubId);
   const [badgeCounts, setBadgeCounts] = useState<NavBadgeCounts>({});
   const plus = usePlusOptional();
   const showPlusIndicators = Boolean(plus?.monetizationEnabled && !plus.hasPlus);
+  const [showRecordsScan, setShowRecordsScan] = useState(false);
 
   const hub = useMemo(() => {
     return hubFromRegistry(resolvedId, role) ?? HEALTH_HUB;
@@ -203,8 +209,14 @@ export default function FeatureHubScreen({
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 120 }]}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.title}>{hub.title}</Text>
-        <Text style={styles.subtitle}>{hub.subtitle}</Text>
+        <Text style={styles.title} accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
+          {resolvedId === "recordshub" ? "Health Records" : hub.title}
+        </Text>
+        <Text style={styles.subtitle} maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
+          {resolvedId === "recordshub"
+            ? "Lab results, scans, vitals, and documents — add them your way."
+            : hub.subtitle}
+        </Text>
         {pendingSummary ? (
           <Text style={styles.pendingSummary} accessibilityLiveRegion="polite">
             {pendingSummary}
@@ -212,6 +224,83 @@ export default function FeatureHubScreen({
         ) : null}
         {resolvedId === "accounthub" ? (
           <BackupReminderBanner onOpenBackup={() => onNavigate("editprofile")} />
+        ) : null}
+        {resolvedId === "recordshub" ? (
+          <View style={styles.addWays} accessibilityRole="summary">
+            <Text style={styles.addWaysTitle}>Add a medical record</Text>
+            <Pressable
+              style={({ pressed }) => [styles.addWayRow, pressed && styles.rowPressed]}
+              onPress={() => {
+                Haptics.selectionAsync().catch(() => {});
+                onNavigate(featureFlags.documentScannerEnabled ? "documents" : "labwork");
+              }}
+              {...a11yButton(
+                featureFlags.documentScannerEnabled ? "Upload a document" : "Enter lab results",
+                {
+                  hint: featureFlags.documentScannerEnabled
+                    ? "Choose a file from your device when upload is available"
+                    : "Type lab results by hand",
+                },
+              )}
+            >
+              <Ionicons name="document-attach-outline" size={22} color={C.tint} />
+              <View style={styles.rowText}>
+                <Text style={styles.rowLabel} maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
+                  {featureFlags.documentScannerEnabled ? "Upload a document" : "Enter lab results"}
+                </Text>
+                <Text style={styles.rowDesc} maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
+                  {featureFlags.documentScannerEnabled
+                    ? "Bring in a PDF or file you already have"
+                    : "Type values from a printed report"}
+                </Text>
+              </View>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [styles.addWayRow, pressed && styles.rowPressed]}
+              onPress={() => {
+                Haptics.selectionAsync().catch(() => {});
+                setShowRecordsScan(true);
+              }}
+              {...a11yButton("Take a photo of a report", {
+                hint: "Opens the camera or photo library to capture a medical report",
+              })}
+            >
+              <Ionicons name="camera-outline" size={22} color={C.tint} />
+              <View style={styles.rowText}>
+                <Text style={styles.rowLabel} maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
+                  Take a photo of a report
+                </Text>
+                <Text style={styles.rowDesc} maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
+                  Camera or photo library — labs and scans
+                </Text>
+              </View>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [styles.addWayRow, pressed && styles.rowPressed]}
+              onPress={() => {
+                Haptics.selectionAsync().catch(() => {});
+                onNavigate("labwork");
+              }}
+              {...a11yButton("Enter information yourself", {
+                hint: "Opens Lab Work so you can type results manually",
+              })}
+            >
+              <Ionicons name="create-outline" size={22} color={C.tint} />
+              <View style={styles.rowText}>
+                <Text style={styles.rowLabel} maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
+                  Enter information yourself
+                </Text>
+                <Text style={styles.rowDesc} maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
+                  Type a lab, imaging, or note without scanning
+                </Text>
+              </View>
+            </Pressable>
+            {isSimpleMode ? (
+              <Text style={styles.addWaysFootnote} maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
+                Your records stay on this device. Synapse Plus extras still need a Plus plan.
+              </Text>
+            ) : null}
+          </View>
         ) : null}
         <View style={styles.list}>
           {hub.items.map((item) => {
@@ -250,10 +339,16 @@ export default function FeatureHubScreen({
                 </View>
                 <View style={styles.rowText}>
                   <View style={styles.rowLabelRow}>
-                    <Text style={styles.rowLabel}>{item.label}</Text>
+                    <Text style={styles.rowLabel} maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
+                      {item.label}
+                    </Text>
                     {isPlusItem ? <PlusBadge compact /> : null}
                   </View>
-                  {item.description ? <Text style={styles.rowDesc}>{item.description}</Text> : null}
+                  {item.description ? (
+                    <Text style={styles.rowDesc} maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
+                      {item.description}
+                    </Text>
+                  ) : null}
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={C.textTertiary} />
               </Pressable>
@@ -261,6 +356,12 @@ export default function FeatureHubScreen({
           })}
         </View>
       </ScrollView>
+      <VisualScanImportModal
+        visible={showRecordsScan}
+        initialType="lab"
+        onClose={() => setShowRecordsScan(false)}
+        onSaved={() => setShowRecordsScan(false)}
+      />
     </View>
   );
 }
@@ -290,10 +391,45 @@ function makeStyles(C: Theme) {
       marginTop: -4,
     },
     list: { gap: 10 },
+    addWays: {
+      gap: 10,
+      marginBottom: 18,
+      padding: 14,
+      borderRadius: 16,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: C.border,
+      backgroundColor: C.surfaceElevated ?? C.surface,
+    },
+    addWaysTitle: {
+      fontSize: 16,
+      fontWeight: "800",
+      color: C.text,
+      marginBottom: 2,
+    },
+    addWaysFootnote: {
+      fontSize: 12,
+      lineHeight: 17,
+      fontWeight: "600",
+      color: C.textSecondary,
+      marginTop: 4,
+    },
+    addWayRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      minHeight: PREFERRED_TOUCH_TARGET,
+      backgroundColor: C.surface,
+      borderRadius: 14,
+      paddingVertical: 12,
+      paddingHorizontal: 12,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: C.border,
+    },
     row: {
       flexDirection: "row",
       alignItems: "center",
       gap: 12,
+      minHeight: PREFERRED_TOUCH_TARGET,
       backgroundColor: C.surface,
       borderRadius: 16,
       paddingVertical: 14,

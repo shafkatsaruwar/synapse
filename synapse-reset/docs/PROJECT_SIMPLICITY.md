@@ -5,7 +5,8 @@
 
 ## Principle
 
-Simple on the surface, powerful underneath. One data model; two presentation modes.
+Simple on the surface, powerful underneath. One data model; two presentation modes.  
+We’re not simplifying what Synapse can do — we’re simplifying what people have to do.
 
 ## Existing foundation (reused, not forked)
 
@@ -21,10 +22,13 @@ Synapse already has `appMode: "simple" | "full"` (`AppModeContext`, Preferences,
 
 ## Phases
 
-1. Shared a11y components, plain-language labels, permanent nav labels  
-2. Simple View preference defaults, onboarding, home  
-3. Medication setup + universal Add menu  
-4. Emergency guided sections  
-5. Tests + report  
+1. Shared a11y components, plain-language labels, permanent nav labels — done  
+2. Simple View preference defaults, onboarding, home — done  
+3. Medication setup + universal Add menu — done  
+4. Emergency guided sections — done  
+5. Guided appointments + manage upcoming — done (edit via guided flow in Simple View)  
+6. Health Records hub add paths (upload / photo / enter yourself) — done  
+7. Broader a11y + terminology consistency — in progress / continued on this branch  
+8. Tests + evidence + TestFlight walkthrough — this continuation  
 
-Do **not** auto-deploy or App Store submit from this workstream.
+Do **not** auto-deploy or App Store submit from this workstream. Do **not** merge until human review.

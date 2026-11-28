@@ -50,12 +50,17 @@ import {
   type RepeatUnit,
 } from "@/lib/storage";
 import { syncWidgetSnapshot } from "@/lib/widget-sync";
+import ExpandableSection from "@/components/simple/ExpandableSection";
+import { PLAIN } from "@/constants/plain-language";
+import { a11yButton } from "@/lib/accessibility";
 
 export type AddAppointmentGuidedFlowProps = {
   visible: boolean;
   initialOwner?: RecordOwner;
   initialDraft?: AddAppointmentDraft | null;
   initialStep?: AppointmentGuidedStepId;
+  /** When set, save updates this appointment instead of creating a new one. */
+  editingAppointmentId?: string | null;
   isCaregiver: boolean;
   caredForName?: string;
   doctors: Doctor[];
@@ -64,7 +69,7 @@ export type AddAppointmentGuidedFlowProps = {
   onRequestScan: () => void;
   onRequestCalendarImport: () => void;
   onClose: () => void;
-  onSaved: (apt: Appointment, options: { addAnother: boolean; openDetails: boolean }) => void;
+  onSaved: (apt: Appointment, options: { addAnother: boolean; openDetails: boolean; wasEdit: boolean }) => void;
   onDoctorsChanged?: (doctors: Doctor[]) => void;
 };
 
@@ -108,6 +113,7 @@ export default function AddAppointmentGuidedFlow(props: AddAppointmentGuidedFlow
   const {
     visible,
     initialOwner,
+    editingAppointmentId = null,
     isCaregiver,
     caredForName,
     doctors,
@@ -119,6 +125,7 @@ export default function AddAppointmentGuidedFlow(props: AddAppointmentGuidedFlow
     onSaved,
     onDoctorsChanged,
   } = props;
+  const isEditing = Boolean(editingAppointmentId);
 
   const { colors: C } = useTheme();
   const insets = useSafeAreaInsets();
@@ -257,13 +264,23 @@ export default function AddAppointmentGuidedFlow(props: AddAppointmentGuidedFlow
     setSaving(true);
     try {
       const payload = buildAppointmentPayload(draft);
-      const saved = await appointmentStorage.save(payload);
-      try {
-        const { recordMilestone } = await import("@/lib/product-milestones");
-        await recordMilestone("first_appointment_added");
-        await recordMilestone("first_useful_action");
-      } catch {
-        /* non-fatal */
+      let saved: Appointment;
+      if (editingAppointmentId) {
+        const updated = await appointmentStorage.update(editingAppointmentId, payload);
+        if (!updated) {
+          Alert.alert("Something went wrong", "We could not update this appointment. Please try again.");
+          return null;
+        }
+        saved = updated;
+      } else {
+        saved = await appointmentStorage.save(payload);
+        try {
+          const { recordMilestone } = await import("@/lib/product-milestones");
+          await recordMilestone("first_appointment_added");
+          await recordMilestone("first_useful_action");
+        } catch {
+          /* non-fatal */
+        }
       }
       await syncWidgetSnapshot().catch(() => {});
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -277,7 +294,7 @@ export default function AddAppointmentGuidedFlow(props: AddAppointmentGuidedFlow
     } finally {
       setSaving(false);
     }
-  }, [draft, saving]);
+  }, [draft, editingAppointmentId, saving]);
 
   const handleSave = useCallback(async () => {
     const saved = await persistAppointment();
@@ -585,7 +602,10 @@ export default function AddAppointmentGuidedFlow(props: AddAppointmentGuidedFlow
           )}
         </>
       )}
-      <Text style={styles.fieldLabel}>Repeats</Text>
+      <ExpandableSection
+        title="Does this visit repeat?"
+        summary={recurrenceLabel || "Does not repeat"}
+      >
       <View style={styles.chipRowWrap}>
         {APPOINTMENT_REPEAT_OPTIONS.map((opt) => {
           const selected = draft.repeatOption === opt.value;
@@ -640,6 +660,7 @@ export default function AddAppointmentGuidedFlow(props: AddAppointmentGuidedFlow
         </View>
       )}
       {recurrenceLabel ? <Text style={styles.helperText}>{recurrenceLabel}</Text> : null}
+      </ExpandableSection>
     </>
   );
 
@@ -752,7 +773,7 @@ export default function AddAppointmentGuidedFlow(props: AddAppointmentGuidedFlow
     if (!apt) return null;
     return (
       <>
-        <Text style={styles.stepTitle}>Appointment added</Text>
+        <Text style={styles.stepTitle}>{isEditing ? "Appointment updated" : "Appointment saved"}</Text>
         <Text style={styles.helperText}>
           {apt.doctorName}
           {apt.date ? `\n${formatReadableDate(apt.date)}` : ""}
@@ -761,7 +782,7 @@ export default function AddAppointmentGuidedFlow(props: AddAppointmentGuidedFlow
         <Pressable
           style={styles.primaryButton}
           onPress={() => {
-            onSaved(apt, { addAnother: false, openDetails: false });
+            onSaved(apt, { addAnother: false, openDetails: false, wasEdit: isEditing });
             onClose();
           }}
           accessibilityRole="button"
@@ -769,26 +790,28 @@ export default function AddAppointmentGuidedFlow(props: AddAppointmentGuidedFlow
         >
           <Text style={styles.primaryButtonText}>Done</Text>
         </Pressable>
+        {!isEditing ? (
+          <Pressable
+            style={styles.secondaryButton}
+            onPress={() => {
+              onSaved(apt, { addAnother: true, openDetails: false, wasEdit: false });
+              const owner = initialOwner ?? draft.entryOwner;
+              const fresh = createEmptyAppointmentDraft(owner);
+              setDraft(fresh);
+              setBaselineSnapshot(draftSnapshot(fresh));
+              setSavedAppointment(null);
+              setStep("who");
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Add another appointment"
+          >
+            <Text style={styles.secondaryButtonText}>Add another</Text>
+          </Pressable>
+        ) : null}
         <Pressable
           style={styles.secondaryButton}
           onPress={() => {
-            onSaved(apt, { addAnother: true, openDetails: false });
-            const owner = initialOwner ?? draft.entryOwner;
-            const fresh = createEmptyAppointmentDraft(owner);
-            setDraft(fresh);
-            setBaselineSnapshot(draftSnapshot(fresh));
-            setSavedAppointment(null);
-            setStep("who");
-          }}
-          accessibilityRole="button"
-          accessibilityLabel="Add another appointment"
-        >
-          <Text style={styles.secondaryButtonText}>Add another</Text>
-        </Pressable>
-        <Pressable
-          style={styles.secondaryButton}
-          onPress={() => {
-            onSaved(apt, { addAnother: false, openDetails: true });
+            onSaved(apt, { addAnother: false, openDetails: true, wasEdit: isEditing });
             onClose();
           }}
           accessibilityRole="button"
@@ -810,7 +833,7 @@ export default function AddAppointmentGuidedFlow(props: AddAppointmentGuidedFlow
   };
 
   const showBottomBar = step !== "success";
-  const primaryActionLabel = step === "review" ? "Save Appointment" : "Continue";
+  const primaryActionLabel = step === "review" ? PLAIN.actions.save : PLAIN.actions.continue;
 
   const handleAndroidPickerChange = useCallback(
     (kind: PickerKind, date?: Date) => {
@@ -831,10 +854,10 @@ export default function AddAppointmentGuidedFlow(props: AddAppointmentGuidedFlow
     <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={requestClose}>
       <View style={[styles.root, { paddingTop: insets.top }]}>
         <View style={styles.header}>
-          <Pressable onPress={requestClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close add appointment">
+          <Pressable onPress={requestClose} hitSlop={12} {...a11yButton(PLAIN.actions.cancel)}>
             <Ionicons name="close" size={28} color={C.text} />
           </Pressable>
-          <Text style={styles.headerTitle}>Add appointment</Text>
+          <Text style={styles.headerTitle}>{isEditing ? "Edit visit" : "Add a visit"}</Text>
           <View style={{ width: 28 }} />
         </View>
         {renderProgressDots()}
@@ -861,9 +884,9 @@ export default function AddAppointmentGuidedFlow(props: AddAppointmentGuidedFlow
               style={styles.bottomSecondary}
               onPress={goBack}
               accessibilityRole="button"
-              accessibilityLabel={step === "who" ? "Cancel" : "Back"}
+              accessibilityLabel={step === "who" ? PLAIN.actions.cancel : PLAIN.actions.back}
             >
-              <Text style={styles.bottomSecondaryText}>{step === "who" ? "Cancel" : "Back"}</Text>
+              <Text style={styles.bottomSecondaryText}>{step === "who" ? PLAIN.actions.cancel : PLAIN.actions.back}</Text>
             </Pressable>
             <Pressable
               style={[styles.bottomPrimary, !canContinue && styles.bottomPrimaryDisabled]}

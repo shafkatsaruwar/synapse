@@ -31,10 +31,14 @@ import VisualScanImportModal from "@/screens/VisualScanImportModal";
 import AddAppointmentGuidedFlow from "@/components/appointments/AddAppointmentGuidedFlow";
 import { featureFlags } from "@/constants/feature-flags";
 import {
+  draftFromAppointment,
   draftFromImport,
   type AddAppointmentDraft,
   type AppointmentGuidedStepId,
 } from "@/lib/appointment-draft";
+import { PLAIN } from "@/constants/plain-language";
+import ExpandableSection from "@/components/simple/ExpandableSection";
+import SimplePrimaryButton from "@/components/simple/SimplePrimaryButton";
 import {
   explainAppointment,
   isFoundationModelsAvailable,
@@ -814,6 +818,7 @@ export default function AppointmentsScreen({ simpleOpenAddToken, openCalendarImp
   const [guidedInitialDraft, setGuidedInitialDraft] = useState<AddAppointmentDraft | null>(null);
   const [guidedInitialStep, setGuidedInitialStep] = useState<AppointmentGuidedStepId | undefined>(undefined);
   const [guidedInitialOwner, setGuidedInitialOwner] = useState<RecordOwner | undefined>(undefined);
+  const [guidedEditingId, setGuidedEditingId] = useState<string | null>(null);
   const [showCalendarImportModal, setShowCalendarImportModal] = useState(false);
   const [showVisualScanModal, setShowVisualScanModal] = useState(false);
   const [showNoteModal, setShowNoteModal] = useState(false);
@@ -917,6 +922,7 @@ export default function AppointmentsScreen({ simpleOpenAddToken, openCalendarImp
   }, [today]);
 
   const openGuidedAddAppointment = useCallback((ownerOverride?: RecordOwner) => {
+    setGuidedEditingId(null);
     setEditingApt(null);
     setShowAptModal(false);
     setShowSimpleAptModal(false);
@@ -1194,9 +1200,17 @@ export default function AppointmentsScreen({ simpleOpenAddToken, openCalendarImp
   const openDetailEdit = useCallback((appointment: Appointment) => {
     setSimpleViewingApt(null);
     setActionAppointment(null);
-    // Edit is direct in both Simple and Full — creation wizard is add-only.
+    // Simple View: reuse the guided flow for edit (review-first). Full Mode keeps the detailed form.
+    if (modeUI.isSimpleMode) {
+      setGuidedEditingId(appointment.id);
+      setGuidedInitialDraft(draftFromAppointment(appointment, doctors));
+      setGuidedInitialStep("review");
+      setGuidedInitialOwner(appointment.entryOwner ?? "self");
+      setShowGuidedAdd(true);
+      return;
+    }
     void handleEditApt(appointment);
-  }, [handleEditApt]);
+  }, [doctors, handleEditApt, modeUI.isSimpleMode]);
 
   const handleUpdateApt = async () => {
     if (!editingApt) return;
@@ -1516,14 +1530,15 @@ export default function AppointmentsScreen({ simpleOpenAddToken, openCalendarImp
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.simpleAppointmentsHeader}>
-            <Text style={styles.title}>Appointments</Text>
+            <Text style={styles.title} accessibilityRole="header">Visits</Text>
             <Pressable
-              style={({ pressed }) => [styles.addBtn, { opacity: pressed ? 0.8 : 1 }]}
+              style={({ pressed }) => [styles.addBtn, { opacity: pressed ? 0.8 : 1, minWidth: 44, minHeight: 44, paddingHorizontal: 12, flexDirection: "row", gap: 4, alignItems: "center" }]}
               onPress={() => openGuidedAddAppointment()}
               accessibilityRole="button"
-              accessibilityLabel="Add appointment"
+              accessibilityLabel={PLAIN.actions.addAppointment}
             >
-              <Ionicons name="add" size={22} color="#fff" />
+              <Ionicons name="add" size={20} color="#fff" />
+              <Text style={{ color: "#fff", fontWeight: "800", fontSize: 14 }}>Add</Text>
             </Pressable>
           </View>
 
@@ -1539,68 +1554,81 @@ export default function AppointmentsScreen({ simpleOpenAddToken, openCalendarImp
                 <Text style={styles.simpleAppointmentsDoctor}>{simpleNextAppointment.doctorName}</Text>
                 <Text style={styles.simpleAppointmentsWhen}>{formatSimpleAppointmentWhen(simpleNextAppointment, today)}</Text>
                 <Text style={styles.simpleAppointmentsPerson}>For {getOwnerLabel(simpleNextAppointment.entryOwner)}</Text>
-                <Pressable
-                  style={({ pressed }) => [styles.simpleAppointmentsSecondaryButton, pressed && styles.simpleAppointmentsSecondaryButtonPressed]}
-                  onPress={() => setSimpleViewingApt(simpleNextAppointment)}
-                  accessibilityRole="button"
-                  accessibilityLabel="View next appointment"
-                >
-                  <Text style={styles.simpleAppointmentsSecondaryButtonText}>View</Text>
-                </Pressable>
+                <View style={{ flexDirection: "row", gap: 10, marginTop: 4 }}>
+                  <Pressable
+                    style={({ pressed }) => [styles.simpleAppointmentsSecondaryButton, { flex: 1 }, pressed && styles.simpleAppointmentsSecondaryButtonPressed]}
+                    onPress={() => setSimpleViewingApt(simpleNextAppointment)}
+                    accessibilityRole="button"
+                    accessibilityLabel="View next visit"
+                  >
+                    <Text style={styles.simpleAppointmentsSecondaryButtonText}>View</Text>
+                  </Pressable>
+                  <Pressable
+                    style={({ pressed }) => [styles.simpleAppointmentsSecondaryButton, { flex: 1 }, pressed && styles.simpleAppointmentsSecondaryButtonPressed]}
+                    onPress={() => openDetailEdit(simpleNextAppointment)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Edit next visit"
+                  >
+                    <Text style={styles.simpleAppointmentsSecondaryButtonText}>Edit</Text>
+                  </Pressable>
+                </View>
               </>
             ) : (
               <>
-                <Text style={styles.simpleAppointmentsEmptyTitle}>No appointments scheduled</Text>
-                <Text style={styles.simpleAppointmentsPerson}>Use the + button to add one.</Text>
+                <Text style={styles.simpleAppointmentsEmptyTitle}>No visits scheduled</Text>
+                <Text style={styles.simpleAppointmentsPerson}>Tap Add to schedule your next visit.</Text>
               </>
             )}
           </View>
 
-          <Pressable
-            style={({ pressed }) => [styles.simpleAppointmentsAddCard, pressed && styles.simpleAppointmentsSecondaryButtonPressed]}
-            onPress={() => setShowCalendarImportModal(true)}
-            accessibilityRole="button"
-            accessibilityLabel="Import from Apple Calendar"
-          >
-            <Ionicons name="calendar-outline" size={20} color={C.text} />
-            <Text style={styles.simpleAppointmentsAddCardText}>Import from Apple Calendar</Text>
-          </Pressable>
-
-          {featureFlags.documentScannerEnabled ? (
-            <Pressable
-              style={({ pressed }) => [styles.simpleAppointmentsAddCard, pressed && styles.simpleAppointmentsSecondaryButtonPressed]}
-              onPress={() => setShowVisualScanModal(true)}
-              accessibilityRole="button"
-              accessibilityLabel="Scan appointment card"
-            >
-              <Ionicons name="scan-outline" size={20} color={C.text} />
-              <Text style={styles.simpleAppointmentsAddCardText}>Scan appointment card</Text>
-            </Pressable>
-          ) : null}
-
           {simpleMoreUpcomingAppointments.length > 0 ? (
             <View style={styles.simpleAppointmentsListSection}>
-              <Text style={styles.simpleAppointmentsSectionTitle}>Upcoming</Text>
+              <Text style={styles.simpleAppointmentsSectionTitle}>Upcoming visits</Text>
               {simpleMoreUpcomingAppointments.map((appointment) => (
-                <Pressable
-                  key={appointment.id}
-                  style={({ pressed }) => [
-                    styles.simpleAppointmentsListCard,
-                    pressed && styles.simpleAppointmentsSecondaryButtonPressed,
-                  ]}
-                  onPress={() => setSimpleViewingApt(appointment)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`View appointment with ${appointment.doctorName}`}
-                >
-                  <View style={styles.simpleAppointmentsListTextWrap}>
-                    <Text style={styles.simpleAppointmentsListDoctor}>{appointment.doctorName}</Text>
-                    <Text style={styles.simpleAppointmentsListWhen}>{formatSimpleAppointmentWhen(appointment, today)}</Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={18} color={C.textTertiary} />
-                </Pressable>
+                <View key={appointment.id} style={styles.simpleAppointmentsListCard}>
+                  <Pressable
+                    style={({ pressed }) => [
+                      { flex: 1, flexDirection: "row", alignItems: "center", minHeight: 44 },
+                      pressed && styles.simpleAppointmentsSecondaryButtonPressed,
+                    ]}
+                    onPress={() => setSimpleViewingApt(appointment)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`View visit with ${appointment.doctorName}`}
+                    accessibilityHint="Opens details so you can edit or manage this visit"
+                  >
+                    <View style={styles.simpleAppointmentsListTextWrap}>
+                      <Text style={styles.simpleAppointmentsListDoctor}>{appointment.doctorName}</Text>
+                      <Text style={styles.simpleAppointmentsListWhen}>{formatSimpleAppointmentWhen(appointment, today)}</Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={C.textTertiary} />
+                  </Pressable>
+                  <Pressable
+                    style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 }}
+                    onPress={() => openDetailEdit(appointment)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Edit visit with ${appointment.doctorName}`}
+                  >
+                    <Text style={{ color: C.tint, fontWeight: "800", fontSize: 14 }}>Edit</Text>
+                  </Pressable>
+                </View>
               ))}
             </View>
           ) : null}
+
+          <ExpandableSection title="Other ways to add" summary="Calendar import and scanning">
+            <SimplePrimaryButton
+              label="Import from Apple Calendar"
+              onPress={() => setShowCalendarImportModal(true)}
+              variant="secondary"
+            />
+            {featureFlags.documentScannerEnabled ? (
+              <SimplePrimaryButton
+                label="Scan an appointment card"
+                onPress={() => setShowVisualScanModal(true)}
+                variant="secondary"
+              />
+            ) : null}
+          </ExpandableSection>
         </ScrollView>
 
         <Modal visible={showSimpleAptModal} transparent animationType="fade">
@@ -1722,7 +1750,7 @@ export default function AppointmentsScreen({ simpleOpenAddToken, openCalendarImp
                       }
                     }}
                   >
-                    <Text style={styles.cancelText}>{simpleStep === 1 ? "Cancel" : "Back"}</Text>
+                    <Text style={styles.cancelText}>{simpleStep === 1 ? PLAIN.actions.cancel : PLAIN.actions.back}</Text>
                   </Pressable>
                   {simpleStep < 4 ? (
                     <Pressable
@@ -1739,11 +1767,11 @@ export default function AppointmentsScreen({ simpleOpenAddToken, openCalendarImp
                       }
                       onPress={() => setSimpleStep((prev) => (prev + 1) as 1 | 2 | 3 | 4)}
                     >
-                      <Text style={styles.confirmText}>Next</Text>
+                      <Text style={styles.confirmText}>{PLAIN.actions.continue}</Text>
                     </Pressable>
                   ) : (
                     <Pressable style={styles.confirmBtn} onPress={handleSimpleSaveAppointment}>
-                      <Text style={styles.confirmText}>{editingApt ? "Save Changes" : "Save Appointment"}</Text>
+                      <Text style={styles.confirmText}>{PLAIN.actions.save}</Text>
                     </Pressable>
                   )}
                 </View>
@@ -1775,6 +1803,7 @@ export default function AppointmentsScreen({ simpleOpenAddToken, openCalendarImp
           initialOwner={guidedInitialOwner}
           initialDraft={guidedInitialDraft}
           initialStep={guidedInitialStep}
+          editingAppointmentId={guidedEditingId}
           isCaregiver={isCaregiver}
           caredForName={profile.caredForName?.trim()}
           doctors={doctors}
@@ -1792,11 +1821,13 @@ export default function AppointmentsScreen({ simpleOpenAddToken, openCalendarImp
             setShowGuidedAdd(false);
             setGuidedInitialDraft(null);
             setGuidedInitialStep(undefined);
+            setGuidedEditingId(null);
           }}
           onSaved={(apt, options) => {
             void loadData();
             if (apt.date) setSelectedDate(apt.date);
             if (options.addAnother) {
+              setGuidedEditingId(null);
               setGuidedInitialDraft(null);
               setGuidedInitialStep(undefined);
               setShowGuidedAdd(true);
@@ -1805,7 +1836,8 @@ export default function AppointmentsScreen({ simpleOpenAddToken, openCalendarImp
             setShowGuidedAdd(false);
             setGuidedInitialDraft(null);
             setGuidedInitialStep(undefined);
-            if (options.openDetails) {
+            setGuidedEditingId(null);
+            if (options.openDetails && !modeUI.isSimpleMode) {
               void handleEditApt(apt);
               return;
             }
@@ -2416,6 +2448,7 @@ export default function AppointmentsScreen({ simpleOpenAddToken, openCalendarImp
         initialOwner={guidedInitialOwner}
         initialDraft={guidedInitialDraft}
         initialStep={guidedInitialStep}
+        editingAppointmentId={guidedEditingId}
         isCaregiver={isCaregiver}
         caredForName={profile.caredForName?.trim()}
         doctors={doctors}
@@ -2433,11 +2466,13 @@ export default function AppointmentsScreen({ simpleOpenAddToken, openCalendarImp
           setShowGuidedAdd(false);
           setGuidedInitialDraft(null);
           setGuidedInitialStep(undefined);
+          setGuidedEditingId(null);
         }}
         onSaved={(apt, options) => {
           void loadData();
           if (apt.date) setSelectedDate(apt.date);
           if (options.addAnother) {
+            setGuidedEditingId(null);
             setGuidedInitialDraft(null);
             setGuidedInitialStep(undefined);
             setShowGuidedAdd(true);
@@ -2446,6 +2481,7 @@ export default function AppointmentsScreen({ simpleOpenAddToken, openCalendarImp
           setShowGuidedAdd(false);
           setGuidedInitialDraft(null);
           setGuidedInitialStep(undefined);
+          setGuidedEditingId(null);
           if (options.openDetails) {
             void handleEditApt(apt);
           }

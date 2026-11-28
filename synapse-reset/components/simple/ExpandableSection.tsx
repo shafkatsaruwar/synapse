@@ -29,7 +29,11 @@ export default function ExpandableSection({ title, summary, children, defaultOpe
             {title}
           </Text>
           {!open && summary ? (
-            <Text style={[styles.summary, { color: C.textSecondary }]} numberOfLines={2}>
+            <Text
+              style={[styles.summary, { color: C.textSecondary }]}
+              numberOfLines={2}
+              maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+            >
               {summary}
             </Text>
           ) : null}

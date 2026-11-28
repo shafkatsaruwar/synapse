@@ -1909,19 +1909,20 @@ export default function MedicationsScreen({ simpleOpenAddToken, simpleOpenAddOwn
                 style={({ pressed }) => [styles.headerAddPill, pressed && styles.headerActionPressed]}
                 onPress={() => openAddModal()}
                 accessibilityRole="button"
-                accessibilityLabel="Add medication"
+                accessibilityLabel="Add a medication"
               >
-                <Text style={styles.headerAddPillText}>Add Med</Text>
+                <Text style={styles.headerAddPillText}>Add</Text>
                 <Ionicons name="add" size={17} color="#fff" />
               </Pressable>
               {featureFlags.documentScannerEnabled ? (
                 <Pressable
-                  style={({ pressed }) => [styles.headerIconButton, pressed && styles.headerActionPressed]}
+                  style={({ pressed }) => [styles.headerIconButton, pressed && styles.headerActionPressed, { minWidth: 44, minHeight: 44, flexDirection: "row", gap: 4, paddingHorizontal: 10 }]}
                   onPress={() => setShowVisualScanModal(true)}
                   accessibilityRole="button"
-                  accessibilityLabel="Scan medication"
+                  accessibilityLabel="Scan a medication"
                 >
-                  <Ionicons name="scan-outline" size={20} color={C.text} />
+                  <Ionicons name="scan-outline" size={18} color={C.text} />
+                  <Text style={{ color: C.text, fontWeight: "800", fontSize: 12 }}>Scan</Text>
                 </Pressable>
               ) : null}
             </View>
@@ -1993,19 +1994,20 @@ export default function MedicationsScreen({ simpleOpenAddToken, simpleOpenAddOwn
               style={({ pressed }) => [styles.headerAddPill, pressed && styles.headerActionPressed]}
               onPress={() => openAddModal()}
               accessibilityRole="button"
-              accessibilityLabel="Add medication"
+              accessibilityLabel="Add a medication"
             >
-              <Text style={styles.headerAddPillText}>Add Med</Text>
+              <Text style={styles.headerAddPillText}>Add</Text>
               <Ionicons name="add" size={17} color="#fff" />
             </Pressable>
             {featureFlags.documentScannerEnabled ? (
               <Pressable
-                style={({ pressed }) => [styles.headerIconButton, pressed && styles.headerActionPressed]}
+                style={({ pressed }) => [styles.headerIconButton, pressed && styles.headerActionPressed, { minWidth: 44, minHeight: 44, flexDirection: "row", gap: 4, paddingHorizontal: 10 }]}
                 onPress={() => setShowVisualScanModal(true)}
                 accessibilityRole="button"
-                accessibilityLabel="Scan medication"
+                accessibilityLabel="Scan a medication"
               >
-                <Ionicons name="scan-outline" size={20} color={C.text} />
+                <Ionicons name="scan-outline" size={18} color={C.text} />
+                <Text style={{ color: C.text, fontWeight: "800", fontSize: 12 }}>Scan</Text>
               </Pressable>
             ) : null}
           </View>

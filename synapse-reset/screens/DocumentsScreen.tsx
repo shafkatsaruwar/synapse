@@ -135,10 +135,12 @@ export default function DocumentsScreen() {
         paddingTop: isWide ? 28 : (Platform.OS === "web" ? 40 : 14),
         paddingBottom: isWide ? 40 : (Platform.OS === "web" ? 118 : insets.bottom + 100),
       }]} showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>Documents</Text>
-        <Text style={styles.subtitle}>Upload medical documents for AI-powered extraction</Text>
+        <Text style={styles.title} accessibilityRole="header">Documents</Text>
+        <Text style={styles.subtitle}>
+          Keep copies of reports and notes. Prefer Scan from the Add menu when you want the camera.
+        </Text>
 
-        <Pressable style={({ pressed }) => [styles.uploadCard, { opacity: pressed ? 0.9 : 1 }]} onPress={pickAndAnalyze} disabled={loading} accessibilityRole="button" accessibilityLabel="Upload document" accessibilityHint="Pick a photo of a lab report, prescription, or doctor note for AI analysis">
+        <Pressable style={({ pressed }) => [styles.uploadCard, { opacity: pressed ? 0.9 : 1, minHeight: 44 }]} onPress={pickAndAnalyze} disabled={loading} accessibilityRole="button" accessibilityLabel="Upload a document" accessibilityHint="Choose a medical document from your device when upload is available">
           {loading ? (
             <View style={styles.loadingContent}>
               <ActivityIndicator size="large" color={C.tint} />
@@ -149,8 +151,8 @@ export default function DocumentsScreen() {
               <View style={styles.uploadIcon}>
                 <Ionicons name="cloud-upload-outline" size={32} color={C.tint} />
               </View>
-              <Text style={styles.uploadTitle}>Upload Document</Text>
-              <Text style={styles.uploadSubtitle}>Photo of lab report, prescription, or doctor note</Text>
+              <Text style={styles.uploadTitle}>Upload a document</Text>
+              <Text style={styles.uploadSubtitle}>PDF or photo of a lab report, prescription, or doctor note</Text>
             </View>
           )}
         </Pressable>
@@ -159,7 +161,9 @@ export default function DocumentsScreen() {
           <View style={styles.emptyState}>
             <Ionicons name="document-text-outline" size={48} color={C.textTertiary} />
             <Text style={styles.emptyTitle}>No documents yet</Text>
-            <Text style={styles.emptySubtext}>Upload a medical document to extract diagnoses, medications, labs, and follow-ups</Text>
+            <Text style={styles.emptySubtext}>
+              Upload a file here, or use Add → Scan a document to take a photo. You can also type labs and scans by hand.
+            </Text>
           </View>
         )}
 

@@ -45,6 +45,8 @@ import {
 } from "@/lib/medication-draft";
 import { modalOverlay, modalSurface, modalSurfaceElevated } from "@/lib/modal-colors";
 import { syncAllFromSettings } from "@/lib/notification-manager";
+import { PLAIN } from "@/constants/plain-language";
+import { a11yButton } from "@/lib/accessibility";
 import {
   medicationLogStorage,
   medicationStorage,
@@ -375,10 +377,9 @@ export default function AddMedicationGuidedFlow(props: AddMedicationGuidedFlowPr
   );
 
   const primaryActionLabel = useMemo(() => {
-    if (step === "review") return mode === "edit" ? "Save Medication" : "Save Medication";
-    if (step === "when" || step === "how" || step === "identity") return "Continue";
-    return "Continue";
-  }, [mode, step]);
+    if (step === "review") return PLAIN.actions.save;
+    return PLAIN.actions.continue;
+  }, [step]);
 
   const renderProgressDots = () => {
     if (step === "success") return null;
@@ -1066,10 +1067,11 @@ export default function AddMedicationGuidedFlow(props: AddMedicationGuidedFlowPr
             <Pressable
               style={styles.bottomSecondary}
               onPress={goBack}
-              accessibilityRole="button"
-              accessibilityLabel={step === "identity" ? "Cancel" : "Back"}
+              {...a11yButton(step === "identity" ? PLAIN.actions.cancel : PLAIN.actions.back)}
             >
-              <Text style={styles.bottomSecondaryText}>{step === "identity" ? "Cancel" : "Back"}</Text>
+              <Text style={styles.bottomSecondaryText}>
+                {step === "identity" ? PLAIN.actions.cancel : PLAIN.actions.back}
+              </Text>
             </Pressable>
             <Pressable
               style={[styles.bottomPrimary, !canContinue && styles.bottomPrimaryDisabled]}
@@ -1081,10 +1083,11 @@ export default function AddMedicationGuidedFlow(props: AddMedicationGuidedFlowPr
                 }
               }}
               disabled={!canContinue || saving}
-              accessibilityRole="button"
-              accessibilityLabel={primaryActionLabel}
+              {...a11yButton(primaryActionLabel, {
+                hint: step === "review" ? "Saves this medication" : "Goes to the next step",
+              })}
             >
-              <Text style={styles.bottomPrimaryText}>{step === "review" ? "Save Medication" : "Continue"}</Text>
+              <Text style={styles.bottomPrimaryText}>{primaryActionLabel}</Text>
             </Pressable>
           </View>
         )}

@@ -24,6 +24,8 @@ import { isAppleAuthAvailable } from "@/lib/apple-auth";
 import { recordMilestone } from "@/lib/product-milestones";
 import SynapseLogo from "@/components/SynapseLogo";
 import * as AppleAuthentication from "expo-apple-authentication";
+import { PLAIN } from "@/constants/plain-language";
+import { MAX_FONT_SIZE_MULTIPLIER } from "@/lib/accessibility";
 
 type OnboardingStepId = "welcome" | "backup" | "name" | "firstAction";
 
@@ -179,19 +181,23 @@ export default function OnboardingScreen({ onComplete }: OnboardingScreenProps) 
           <View style={styles.introLogoWrap}>
             <SynapseLogo size={168} accessibilityLabel="Synapse logo" />
           </View>
-          <Text style={styles.welcomeTitle}>Synapse</Text>
-          <Text style={styles.headline}>Your health, a little easier to manage.</Text>
-          <Text style={styles.welcomeSub}>
-            Keep track of medicines, visits, and how you feel — in plain language, on this device.
+          <Text style={styles.welcomeTitle} maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
+            Synapse
+          </Text>
+          <Text style={styles.headline} maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
+            Your health, a little easier to manage.
+          </Text>
+          <Text style={styles.welcomeSub} maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
+            {PLAIN.onboarding.welcomeBody}
           </Text>
           <Pressable
             style={styles.exploreBtn}
             onPress={handleSkipSetup}
             disabled={finishing}
             accessibilityRole="button"
-            accessibilityLabel="Skip setup"
+            accessibilityLabel={PLAIN.onboarding.skipAll}
           >
-            <Text style={styles.exploreBtnText}>Skip setup</Text>
+            <Text style={styles.exploreBtnText}>{PLAIN.onboarding.skipAll}</Text>
           </Pressable>
           <View style={styles.localCard}>
             <Ionicons name="phone-portrait-outline" size={20} color={previewColors.tint} />
@@ -424,9 +430,9 @@ export default function OnboardingScreen({ onComplete }: OnboardingScreenProps) 
           ))}
         </View>
         {showBack ? (
-          <Pressable style={styles.backBtnFooter} onPress={goBack} accessibilityRole="button" accessibilityLabel="Go back">
+          <Pressable style={styles.backBtnFooter} onPress={goBack} accessibilityRole="button" accessibilityLabel={PLAIN.actions.back}>
             <Ionicons name="arrow-back" size={18} color={previewColors.tint} />
-            <Text style={styles.backBtnFooterText}>Back</Text>
+            <Text style={styles.backBtnFooterText}>{PLAIN.actions.back}</Text>
           </Pressable>
         ) : null}
         {showContinue ? (
@@ -434,9 +440,9 @@ export default function OnboardingScreen({ onComplete }: OnboardingScreenProps) 
             style={styles.continueBtn}
             onPress={goNext}
             accessibilityRole="button"
-            accessibilityLabel={stepId === "backup" && !user ? "Not now" : "Continue"}
+            accessibilityLabel={stepId === "backup" && !user ? "Not now" : PLAIN.actions.continue}
           >
-            <Text style={styles.continueBtnText}>{stepId === "backup" && !user ? "Not now" : "Continue"}</Text>
+            <Text style={styles.continueBtnText}>{stepId === "backup" && !user ? "Not now" : PLAIN.actions.continue}</Text>
             <Ionicons name="arrow-forward" size={18} color="#fff" />
           </Pressable>
         ) : null}

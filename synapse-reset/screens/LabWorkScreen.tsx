@@ -9,6 +9,10 @@ import { appointmentStorage, doctorsStorage, labWorkStorage, type Appointment, t
 import { formatDate, getToday } from "@/lib/date-utils";
 import { raised } from "@/constants/raised";
 import { modalOverlay, modalSurface } from "@/lib/modal-colors";
+import VisualScanImportModal from "@/screens/VisualScanImportModal";
+import { PLAIN } from "@/constants/plain-language";
+import { PREFERRED_TOUCH_TARGET, a11yButton } from "@/lib/accessibility";
+import { featureFlags } from "@/constants/feature-flags";
 
 const STATUS_OPTIONS: { value: LabWorkStatus; label: string }[] = [
   { value: "completed", label: "Completed" },
@@ -33,6 +37,7 @@ export default function LabWorkScreen() {
   const [appointmentId, setAppointmentId] = useState<string | undefined>(undefined);
   const [status, setStatus] = useState<LabWorkStatus | undefined>(undefined);
   const [notes, setNotes] = useState("");
+  const [showScan, setShowScan] = useState(false);
 
   const loadData = useCallback(async () => {
     const [labRecords, doctorRecords, appointmentRecords] = await Promise.all([labWorkStorage.getAll(), doctorsStorage.getAll(), appointmentStorage.getAll()]);
@@ -119,19 +124,45 @@ export default function LabWorkScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
-          <Text style={styles.title}>Lab Work</Text>
-          <Pressable style={styles.addBtn} onPress={openAdd} accessibilityRole="button" accessibilityLabel="Add lab test">
-            <Ionicons name="add" size={24} color="#fff" />
+          <Text style={styles.title} accessibilityRole="header">Lab results</Text>
+          <Pressable
+            style={[styles.addBtn, { minWidth: PREFERRED_TOUCH_TARGET, minHeight: PREFERRED_TOUCH_TARGET, flexDirection: "row", gap: 4, paddingHorizontal: 12 }]}
+            onPress={openAdd}
+            {...a11yButton("Enter lab results yourself")}
+          >
+            <Ionicons name="add" size={20} color="#fff" />
+            <Text style={{ color: "#fff", fontWeight: "800", fontSize: 13 }}>Add</Text>
+          </Pressable>
+        </View>
+
+        <View style={{ gap: 10, marginBottom: 16 }}>
+          <Pressable
+            style={[styles.primaryButton, { backgroundColor: C.surfaceElevated, borderWidth: 1, borderColor: C.border }]}
+            onPress={openAdd}
+            {...a11yButton("Enter information yourself", { hint: "Type lab results from a paper report" })}
+          >
+            <Text style={[styles.primaryButtonText, { color: C.text }]}>Enter information yourself</Text>
+          </Pressable>
+          <Pressable
+            style={styles.primaryButton}
+            onPress={() => setShowScan(true)}
+            {...a11yButton(PLAIN.actions.scanDocument, {
+              hint: "Uses on-device scan when available on this iPhone build",
+            })}
+          >
+            <Text style={styles.primaryButtonText}>
+              {featureFlags.documentScannerEnabled ? "Take a photo or choose a PDF" : "Scan a report (camera or photo)"}
+            </Text>
           </Pressable>
         </View>
 
         {records.length === 0 ? (
           <View style={styles.emptyCard}>
             <Ionicons name="flask-outline" size={34} color={C.textSecondary} />
-            <Text style={styles.emptyTitle}>No lab work yet</Text>
-            <Pressable style={styles.primaryButton} onPress={openAdd}>
-              <Text style={styles.primaryButtonText}>Add Lab Test</Text>
-            </Pressable>
+            <Text style={styles.emptyTitle}>No lab results yet</Text>
+            <Text style={[styles.cardMeta, { textAlign: "center", marginTop: 6 }]}>
+              Add a report by typing, or scan one with your camera.
+            </Text>
           </View>
         ) : (
           <View style={styles.list}>
@@ -226,6 +257,16 @@ export default function LabWorkScreen() {
           </Pressable>
         </Pressable>
       </Modal>
+
+      <VisualScanImportModal
+        visible={showScan}
+        initialType="lab"
+        onClose={() => setShowScan(false)}
+        onSaved={() => {
+          setShowScan(false);
+          void loadData();
+        }}
+      />
     </View>
   );
 

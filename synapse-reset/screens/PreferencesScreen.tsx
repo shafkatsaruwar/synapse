@@ -17,6 +17,8 @@ import { syncAllFromSettings } from "@/lib/notification-manager";
 import { raised } from "@/constants/raised";
 import { modalOverlay, modalSurface } from "@/lib/modal-colors";
 import { HAMBURGER_KEYS, NAV_REGISTRY } from "@/lib/navigation-registry";
+import { PLAIN } from "@/constants/plain-language";
+import { a11yButton, MAX_FONT_SIZE_MULTIPLIER } from "@/lib/accessibility";
 
 type PreferencesScreenProps = {
   onNavigate?: (screen: string) => void;
@@ -124,8 +126,8 @@ export default function PreferencesScreen({ onNavigate, onResetApp }: Preference
         <View style={styles.card}>
           <View style={styles.segment}>
             {([
-              { id: "simple" as const, label: "Simple View", body: "Larger buttons, fewer choices, and today’s essentials first." },
-              { id: "full" as const, label: "Standard View", body: "The full Synapse layout with every feature nearby." },
+              { id: "simple" as const, label: PLAIN.views.simple, body: PLAIN.views.simpleHint },
+              { id: "full" as const, label: PLAIN.views.standard, body: PLAIN.views.standardHint },
             ]).map((opt) => {
               const selected = appMode === opt.id;
               return (
@@ -133,11 +135,18 @@ export default function PreferencesScreen({ onNavigate, onResetApp }: Preference
                   key={opt.id}
                   style={[styles.segmentBtn, selected && styles.segmentBtnActive]}
                   onPress={() => handleModeChange(opt.id)}
-                  accessibilityRole="button"
+                  {...a11yButton(opt.label, { hint: opt.body })}
                   accessibilityState={{ selected }}
                 >
-                  <Text style={[styles.segmentTitle, selected && styles.segmentTitleActive]}>{opt.label}</Text>
-                  <Text style={styles.segmentBody}>{opt.body}</Text>
+                  <Text
+                    style={[styles.segmentTitle, selected && styles.segmentTitleActive]}
+                    maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}
+                  >
+                    {opt.label}
+                  </Text>
+                  <Text style={styles.segmentBody} maxFontSizeMultiplier={MAX_FONT_SIZE_MULTIPLIER}>
+                    {opt.body}
+                  </Text>
                 </Pressable>
               );
             })}

@@ -160,10 +160,10 @@ export const NAV_REGISTRY: NavRegistryEntry[] = [
   // —— Care & Support children ——
   { key: "doctors", type: "screen", label: "Doctors", icon: "medkit-outline", iconActive: "medkit", parent: "carehub", description: "Your care team contacts" },
   { key: "pharmacies", type: "screen", label: "Pharmacies", icon: "storefront-outline", iconActive: "storefront", parent: "carehub", description: "Pharmacy details" },
-  { key: "careconnections", type: "screen", label: "Care Connections", icon: "link-outline", iconActive: "link", parent: "carehub", description: "Trusted people you share care information with" },
+  { key: "careconnections", type: "screen", label: "People you share with", icon: "link-outline", iconActive: "link", parent: "carehub", description: "Trusted people you share care information with" },
   { key: "checkin", type: "screen", label: "Check-In", icon: "chatbubble-ellipses-outline", iconActive: "chatbubble-ellipses", parent: "health", description: "Stay connected with people you care about" },
-  { key: "caregiverdashboard", type: "screen", label: "Caregiver Dashboard", icon: "people-outline", iconActive: "people", parent: "carehub", role: "caregiver", description: "Tools for supporting someone else" },
-  { key: "managedperson", type: "screen", label: "Managed Person", icon: "accessibility-outline", iconActive: "accessibility", parent: "carehub", role: "caregiver", description: "Details for the person you support" },
+  { key: "caregiverdashboard", type: "screen", label: "Caregiver home", icon: "people-outline", iconActive: "people", parent: "carehub", role: "caregiver", description: "Tools for supporting someone else" },
+  { key: "managedperson", type: "screen", label: "Person you care for", icon: "accessibility-outline", iconActive: "accessibility", parent: "carehub", role: "caregiver", description: "Details for the person you support" },
 
   // —— You & Settings children (Settings 2.0) ——
   {
@@ -182,9 +182,9 @@ export const NAV_REGISTRY: NavRegistryEntry[] = [
   { key: "surgeries", type: "screen", label: "Surgeries", icon: "bandage-outline", iconActive: "bandage", parent: "accounthub", description: "Past procedures and timing" },
   { key: "careteam", type: "screen", label: "Care Team", icon: "people-outline", iconActive: "people", parent: "accounthub", description: "Doctors and pharmacies" },
   { key: "settings", type: "screen", label: "Preferences", icon: "options-outline", iconActive: "options", parent: "accounthub", description: "Appearance, modes, and navigation" },
-  { key: "appearance", type: "screen", label: "Appearance Studio", icon: "color-palette-outline", iconActive: "color-palette", parent: "settings", description: "Themes, accents, wallpapers, and surfaces" },
+  { key: "appearance", type: "screen", label: "Appearance", icon: "color-palette-outline", iconActive: "color-palette", parent: "settings", description: "Themes, accents, wallpapers, and surfaces" },
   { key: "caresharing", type: "screen", label: "Care & Sharing", icon: "shield-checkmark-outline", iconActive: "shield-checkmark", parent: "accounthub", description: "Roles and caregiver connections" },
-  { key: "integrations", type: "screen", label: "Integrations", icon: "extension-puzzle-outline", iconActive: "extension-puzzle", parent: "accounthub", description: "Apple Health" },
+  { key: "integrations", type: "screen", label: "Apple Health", icon: "extension-puzzle-outline", iconActive: "extension-puzzle", parent: "accounthub", description: "Connect Apple Health when available" },
   { key: "privacy", type: "screen", label: "Privacy", icon: "lock-closed-outline", iconActive: "lock-closed", parent: "accounthub", description: "App lock and local-first data" },
   { key: "editprofile", type: "screen", label: "Backup & Restore", icon: "cloud-outline", iconActive: "cloud", parent: "accounthub", description: "Keep your data safe" },
   { key: "feedback", type: "screen", label: "Help & Feedback", icon: "chatbubble-ellipses-outline", iconActive: "chatbubble-ellipses", parent: "accounthub", description: "Share feedback or get help" },

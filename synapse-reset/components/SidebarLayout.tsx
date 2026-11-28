@@ -1026,13 +1026,19 @@ export default function SidebarLayout({
                 <Ionicons name="close" size={20} color={C.text} />
               </Pressable>
             </View>
-            <Pressable style={[styles.quickAddOption, styles.quickAddOptionPrimary]} onPress={handleScanPress}>
+            <Pressable
+              style={[styles.quickAddOption, styles.quickAddOptionPrimary]}
+              onPress={handleScanPress}
+              accessibilityRole="button"
+              accessibilityLabel="Scan a document"
+              accessibilityHint="Uses camera or photo library"
+            >
               <View style={[styles.quickAddOptionIcon, styles.quickAddOptionIconPrimary]}>
                 <Ionicons name="scan-outline" size={22} color="#fff" />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.quickAddOptionTitlePrimary}>Scan</Text>
-                <Text style={styles.quickAddOptionSubtitlePrimary}>Camera or photo upload</Text>
+                <Text style={styles.quickAddOptionTitlePrimary}>Scan a document</Text>
+                <Text style={styles.quickAddOptionSubtitlePrimary}>Camera or photo library</Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color="#fff" />
             </Pressable>
@@ -1041,24 +1047,50 @@ export default function SidebarLayout({
                 <Ionicons name="create-outline" size={21} color={C.accent} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.quickAddOptionTitle}>Add Manually</Text>
+                <Text style={styles.quickAddOptionTitle}>Enter yourself</Text>
                 <View style={styles.quickAddManualRow}>
-                  <Pressable style={styles.quickAddMiniButton} onPress={() => handleSimpleAddPress("medication")}>
-                    <Text style={styles.quickAddMiniText}>Med</Text>
+                  <Pressable
+                    style={styles.quickAddMiniButton}
+                    onPress={() => handleSimpleAddPress("medication")}
+                    accessibilityRole="button"
+                    accessibilityLabel="Add a medication"
+                  >
+                    <Text style={styles.quickAddMiniText}>Meds</Text>
                   </Pressable>
-                  <Pressable style={styles.quickAddMiniButton} onPress={() => handleSimpleAddPress("appointment")}>
+                  <Pressable
+                    style={styles.quickAddMiniButton}
+                    onPress={() => handleSimpleAddPress("appointment")}
+                    accessibilityRole="button"
+                    accessibilityLabel="Add a visit"
+                  >
                     <Text style={styles.quickAddMiniText}>Visit</Text>
                   </Pressable>
-                  <Pressable style={styles.quickAddMiniButton} onPress={() => handleSimpleAddPress("labwork")}>
-                    <Text style={styles.quickAddMiniText}>Lab</Text>
+                  <Pressable
+                    style={styles.quickAddMiniButton}
+                    onPress={() => handleSimpleAddPress("labwork")}
+                    accessibilityRole="button"
+                    accessibilityLabel="Add lab results"
+                  >
+                    <Text style={styles.quickAddMiniText}>Labs</Text>
                   </Pressable>
-                  <Pressable style={styles.quickAddMiniButton} onPress={() => handleSimpleAddPress("imaging")}>
-                    <Text style={styles.quickAddMiniText}>Imaging</Text>
+                  <Pressable
+                    style={styles.quickAddMiniButton}
+                    onPress={() => handleSimpleAddPress("imaging")}
+                    accessibilityRole="button"
+                    accessibilityLabel="Add a scan"
+                  >
+                    <Text style={styles.quickAddMiniText}>Scans</Text>
                   </Pressable>
                 </View>
               </View>
             </View>
-            <Pressable style={styles.quickAddOption} onPress={() => handleSimpleAddPress("calendar")}>
+            <Pressable
+              style={styles.quickAddOption}
+              onPress={() => handleSimpleAddPress("calendar")}
+              accessibilityRole="button"
+              accessibilityLabel="Import from calendar"
+              accessibilityHint="Pull in an Apple Calendar event"
+            >
               <View style={styles.quickAddOptionIcon}>
                 <Ionicons name="calendar-outline" size={21} color={C.accent} />
               </View>
@@ -1067,12 +1099,18 @@ export default function SidebarLayout({
                 <Text style={styles.quickAddOptionSubtitle}>Pull in an Apple Calendar event</Text>
               </View>
             </Pressable>
-            <Pressable style={styles.quickAddOption} onPress={() => handleSimpleAddPress("symptom")}>
+            <Pressable
+              style={styles.quickAddOption}
+              onPress={() => handleSimpleAddPress("symptom")}
+              accessibilityRole="button"
+              accessibilityLabel="Log a symptom"
+              accessibilityHint="Record how you feel"
+            >
               <View style={styles.quickAddOptionIcon}>
                 <Ionicons name="pulse-outline" size={21} color={C.accent} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.quickAddOptionTitle}>Log Symptom</Text>
+                <Text style={styles.quickAddOptionTitle}>Log a symptom</Text>
                 <Text style={styles.quickAddOptionSubtitle}>Record what happened fast</Text>
               </View>
             </Pressable>
@@ -1804,12 +1842,12 @@ function makeStyles(C: Theme, themeId: ThemeId) {
       marginTop: 8,
     },
     quickAddMiniButton: {
-      minHeight: 32,
+      minHeight: 44,
       borderRadius: 999,
       backgroundColor: themeId === "dark" ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.7)",
       borderWidth: 1,
       borderColor: themeId === "dark" ? "rgba(255,255,255,0.12)" : "rgba(255,255,255,0.84)",
-      paddingHorizontal: 10,
+      paddingHorizontal: 12,
       alignItems: "center",
       justifyContent: "center",
     },
