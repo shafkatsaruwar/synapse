@@ -124,8 +124,8 @@ export default function PreferencesScreen({ onNavigate, onResetApp }: Preference
         <View style={styles.card}>
           <View style={styles.segment}>
             {([
-              { id: "simple" as const, label: "Simple Mode", body: "Larger controls and fewer distractions." },
-              { id: "full" as const, label: "Full Mode", body: "The complete Synapse experience." },
+              { id: "simple" as const, label: "Simple View", body: "Larger buttons, fewer choices, and today’s essentials first." },
+              { id: "full" as const, label: "Standard View", body: "The full Synapse layout with every feature nearby." },
             ]).map((opt) => {
               const selected = appMode === opt.id;
               return (

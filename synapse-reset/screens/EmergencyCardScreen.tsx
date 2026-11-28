@@ -38,6 +38,8 @@ import {
   type RecordOwner,
 } from "@/lib/storage-self";
 import { getMedList, type MedListItem } from "@/lib/med-list-storage";
+import ExpandableSection from "@/components/simple/ExpandableSection";
+import { PLAIN } from "@/constants/plain-language";
 
 const CARD_BG = "#FFFFFF";
 const CARD_TEXT = "#111111";
@@ -361,8 +363,15 @@ export default function EmergencyCardScreen({ onNavigate }: EmergencyCardScreenP
           </>
         ) : (
           <>
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Your details</Text>
+            <Text style={[styles.subtitle, { marginBottom: 12 }]}>
+              Fill in one section at a time. Incomplete sections say “{PLAIN.emergency.missing}”.
+            </Text>
+
+            <ExpandableSection
+              title={PLAIN.emergency.aboutYou}
+              summary={data.fullName.trim() || data.age.trim() ? PLAIN.emergency.complete : PLAIN.emergency.missing}
+              defaultOpen
+            >
               <Field label="Full Name" value={data.fullName} onChange={(v) => update({ fullName: v })} placeholder="Full name" />
               <Field
                 label="Age"
@@ -371,37 +380,61 @@ export default function EmergencyCardScreen({ onNavigate }: EmergencyCardScreenP
                 placeholder="e.g. 34"
                 keyboardType="number-pad"
               />
-              <View style={styles.field}>
-                <Text style={styles.label}>Current Medications</Text>
-                <Text style={styles.medsPullNote}>
-                  Your meds will be pulled from your current Medications list
-                  {medListItems.length > 0
-                    ? ` (${medListItems.length} on file).`
-                    : ". Add them in Medications to show them on this card."}
-                </Text>
-              </View>
-              {!hasAllergyInfoFromProfile && onNavigate && (
+            </ExpandableSection>
+
+            <ExpandableSection
+              title={PLAIN.emergency.medications}
+              summary={
+                medListItems.length > 0 || currentMedications.length > 0
+                  ? PLAIN.emergency.complete
+                  : PLAIN.emergency.missing
+              }
+            >
+              <Text style={styles.medsPullNote}>
+                Your meds are pulled from your Medications list
+                {medListItems.length > 0
+                  ? ` (${medListItems.length} on file).`
+                  : ". Add them in Medications to show them on this card."}
+              </Text>
+            </ExpandableSection>
+
+            <ExpandableSection
+              title={PLAIN.emergency.allergies}
+              summary={hasAllergyInfoFromProfile ? PLAIN.emergency.complete : PLAIN.emergency.missing}
+            >
+              {!hasAllergyInfoFromProfile && onNavigate ? (
                 <Pressable
                   style={styles.allergyPrompt}
                   onPress={() => { Haptics.selectionAsync(); onNavigate("allergy"); }}
                   accessibilityRole="button"
-                  accessibilityLabel="Add allergy information in Allergy & Emergency Info"
+                  accessibilityLabel="Add allergy information"
                 >
                   <Ionicons name="information-circle-outline" size={18} color={C.tint} />
-                  <Text style={styles.allergyPromptText}>Add allergy information in Allergy & Emergency Info to include it on your Emergency Card.</Text>
+                  <Text style={styles.allergyPromptText}>Add allergy information so it appears on your Emergency Card.</Text>
                   <Ionicons name="chevron-forward" size={18} color={C.textTertiary} />
                 </Pressable>
+              ) : (
+                <Text style={styles.syncHint}>Allergy details are ready from your profile.</Text>
               )}
-            </View>
+            </ExpandableSection>
 
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Emergency contact</Text>
+            <ExpandableSection
+              title={PLAIN.emergency.contacts}
+              summary={
+                data.emergencyContactName.trim() || data.emergencyContactPhone.trim()
+                  ? PLAIN.emergency.complete
+                  : PLAIN.emergency.missing
+              }
+              defaultOpen
+            >
               <Field label="Name" value={data.emergencyContactName} onChange={(v) => update({ emergencyContactName: v })} placeholder="Contact name" />
               <Field label="Phone" value={data.emergencyContactPhone} onChange={(v) => update({ emergencyContactPhone: v })} placeholder="Phone number" keyboardType="phone-pad" />
-            </View>
+            </ExpandableSection>
 
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Primary doctor</Text>
+            <ExpandableSection
+              title={PLAIN.emergency.doctor}
+              summary={primaryDoctor?.name ? PLAIN.emergency.complete : PLAIN.emergency.missing}
+            >
               <Field
                 label="Name"
                 value={primaryDoctor?.name ?? ""}
@@ -409,7 +442,7 @@ export default function EmergencyCardScreen({ onNavigate }: EmergencyCardScreenP
                 placeholder="Add a doctor in Care Team"
                 editable={false}
               />
-              <Text style={styles.syncHint}>Pulled automatically from your Doctors list. The person icon marks your primary doctor.</Text>
+              <Text style={styles.syncHint}>Pulled from your Doctors list. Mark a primary doctor there to fill this in.</Text>
               <Field
                 label="Phone"
                 value={primaryDoctor?.phone ?? ""}
@@ -433,11 +466,18 @@ export default function EmergencyCardScreen({ onNavigate }: EmergencyCardScreenP
                 multiline
                 editable={false}
               />
-            </View>
+            </ExpandableSection>
 
-            <View style={styles.section}>
+            <ExpandableSection
+              title={PLAIN.emergency.notes}
+              summary={data.optionalNotes.trim() ? PLAIN.emergency.complete : PLAIN.emergency.missing}
+            >
               <Field label="Optional notes" value={data.optionalNotes} onChange={(v) => update({ optionalNotes: v })} placeholder="Other important info" multiline />
-            </View>
+            </ExpandableSection>
+
+            <ExpandableSection title={PLAIN.emergency.preview} summary="See how your card will look">
+              {previewCard}
+            </ExpandableSection>
 
             <Pressable
               style={styles.saveBtn}
