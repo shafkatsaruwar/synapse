@@ -183,8 +183,6 @@ export function countNeedsAttentionDoses(
 export type DashboardUpNext =
   | {
       kind: "dose";
-      medicationId: string;
-      doseIndex: number;
       medicationName: string;
       /** e.g. "10 mg • Night" */
       subtitle: string;
@@ -193,7 +191,6 @@ export type DashboardUpNext =
       owner: RecordOwner;
       state: DoseAttentionState;
       lines: string[];
-      reminderTime: string | null;
     }
   | { kind: "done" }
   | { kind: "none" };
@@ -222,8 +219,6 @@ export function getDashboardUpNext(
 
   return {
     kind: "dose",
-    medicationId: next.medicationId,
-    doseIndex: next.doseIndex,
     medicationName: next.medicationName,
     subtitle,
     timeOfDay: next.timeOfDay,
@@ -231,7 +226,6 @@ export function getDashboardUpNext(
     owner: next.entryOwner,
     state: next.state,
     lines: [line],
-    reminderTime: next.reminderTime,
   };
 }
 

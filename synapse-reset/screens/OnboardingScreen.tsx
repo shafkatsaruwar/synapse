@@ -120,10 +120,9 @@ export default function OnboardingScreen({ onComplete }: OnboardingScreenProps) 
     try {
       const [settings, profile] = await Promise.all([settingsStorage.get(), healthProfileStorage.get()]);
       const firstName = onboardingFirstName.trim();
-      // Project Simplicity: new installs default to Simple View. Explicit preference wins.
-      // Returning installs that already chose a mode keep it. Do not prompt for subscription here.
-      const resolvedAppMode: AppMode =
-        settings.appMode ?? (settings.onboardingCompleted ? (appMode ?? "full") : "simple");
+      // Preserve existing mode/sections/theme for returning installs; default new installs to full mode
+      // with all sections available (discoverable via Health hub—not forced during onboarding).
+      const resolvedAppMode: AppMode = settings.appMode ?? appMode ?? "full";
       const existingSections = settings.enabledSections;
       await settingsStorage.save({
         ...settings,
@@ -157,12 +156,8 @@ export default function OnboardingScreen({ onComplete }: OnboardingScreenProps) 
       });
     } catch {
       setFinishing(false);
-      onComplete({ firstAction: "explore", appMode: "simple" });
+      onComplete({ firstAction: "explore", appMode: "full" });
     }
-  };
-
-  const handleSkipSetup = () => {
-    void handleFinish("explore");
   };
 
   const slideWidth = width;
@@ -182,17 +177,8 @@ export default function OnboardingScreen({ onComplete }: OnboardingScreenProps) 
           <Text style={styles.welcomeTitle}>Synapse</Text>
           <Text style={styles.headline}>Your health, a little easier to manage.</Text>
           <Text style={styles.welcomeSub}>
-            Keep track of medicines, visits, and how you feel — in plain language, on this device.
+            Keep track of medications, appointments, and how you’re feeling—all in one place.
           </Text>
-          <Pressable
-            style={styles.exploreBtn}
-            onPress={handleSkipSetup}
-            disabled={finishing}
-            accessibilityRole="button"
-            accessibilityLabel="Skip setup"
-          >
-            <Text style={styles.exploreBtnText}>Skip setup</Text>
-          </Pressable>
           <View style={styles.localCard}>
             <Ionicons name="phone-portrait-outline" size={20} color={previewColors.tint} />
             <Text style={styles.localCardText}>
@@ -216,9 +202,9 @@ export default function OnboardingScreen({ onComplete }: OnboardingScreenProps) 
           <View style={styles.onboardingHeroBadge}>
             <Ionicons name="person-outline" size={28} color="#fff" />
           </View>
-          <Text style={styles.setupTitle}>What should we call you?</Text>
+          <Text style={styles.setupTitle}>What would you like to be called?</Text>
           <Text style={styles.setupSub}>
-            Optional. Just a first name is enough — you can change it later in Settings.
+            Just a first name is enough. This stays the same whether you signed in with Apple or tapped Not now.
           </Text>
           <View style={styles.formFieldCard}>
             <Text style={styles.formFieldLabel}>Preferred name (optional)</Text>
