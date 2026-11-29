@@ -25,7 +25,6 @@ import GlassView from "@/components/GlassView";
 import { raised } from "@/constants/raised";
 import { softCardElevation } from "@/constants/soft-card";
 import SoftCard from "@/components/SoftCard";
-import ExpandableSection from "@/components/simple/ExpandableSection";
 import {
   healthLogStorage,
   medicationStorage,
@@ -551,7 +550,6 @@ export default function DashboardScreen({ onNavigate, onRefreshKey }: DashboardS
   const [preferredNameDraft, setPreferredNameDraft] = useState("");
   const [savingPreferredName, setSavingPreferredName] = useState(false);
   const [hidePreferredNamePrompt, setHidePreferredNamePrompt] = useState(false);
-  const [markingTaken, setMarkingTaken] = useState(false);
 
   const loadData = useCallback(async () => {
     const [logsData, meds, ml, apts, fl, sett, profileInfo, symptomsData, vitalsData, hydrationData] = await Promise.all([
@@ -693,31 +691,13 @@ export default function DashboardScreen({ onNavigate, onRefreshKey }: DashboardS
   );
   const dueMedication = dashboardUpNext.kind === "dose" && dashboardUpNext.state === "needs_attention"
     ? {
-        medicationId: dashboardUpNext.medicationId,
-        doseIndex: dashboardUpNext.doseIndex,
         name: dashboardUpNext.medicationName,
         timeOfDay: dashboardUpNext.timeOfDay,
         dueMinutes: dashboardUpNext.dueMinutes ?? currentMinutes,
         subtitle: dashboardUpNext.subtitle,
         owner: dashboardUpNext.owner,
-        reminderTime: dashboardUpNext.reminderTime,
       }
     : null;
-  const handleSimpleMarkTaken = useCallback(async () => {
-    if (!dueMedication || markingTaken) return;
-    setMarkingTaken(true);
-    try {
-      await medicationLogStorage.ensureTaken(dueMedication.medicationId, today, dueMedication.doseIndex, {
-        scheduledTime: dueMedication.reminderTime || undefined,
-      });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      await loadData();
-    } catch {
-      Alert.alert("Couldn’t save", "Please try Mark as Taken again.");
-    } finally {
-      setMarkingTaken(false);
-    }
-  }, [dueMedication, loadData, markingTaken, today]);
   const nextMedication = dashboardUpNext.kind === "dose"
     ? { name: dashboardUpNext.medicationName, lines: dashboardUpNext.lines, owner: dashboardUpNext.owner }
     : null;
@@ -745,9 +725,8 @@ export default function DashboardScreen({ onNavigate, onRefreshKey }: DashboardS
       secondary: formatDueMedicationStatus(currentMinutes, dueMedication.dueMinutes),
       tertiary: nextApt ? formatAppointmentPreview(nextApt, today) : null,
       detail: dueMedication.subtitle,
-      ctaLabel: "Mark as Taken",
-      ctaTarget: "medications" as const,
-      ctaIsMarkTaken: true,
+      ctaLabel: "Take Medication",
+      ctaTarget: "medications",
     }
     : todayAppointment
       ? {
@@ -756,19 +735,17 @@ export default function DashboardScreen({ onNavigate, onRefreshKey }: DashboardS
         secondary: formatTime12h(todayAppointment.time),
         tertiary: todayAppointment.specialty || null,
         detail: null,
-        ctaLabel: "View appointment",
-        ctaTarget: "appointments" as const,
-        ctaIsMarkTaken: false,
+        ctaLabel: "View Details",
+        ctaTarget: "appointments",
       }
       : {
-        title: "You're all set for now",
-        primary: "No medicines or visits need attention right now",
+        title: "You're all good",
+        primary: "No medications or appointments due right now",
         secondary: null,
         tertiary: null,
         detail: null,
         ctaLabel: "Log how I’m feeling",
-        ctaTarget: "feelinghub" as const,
-        ctaIsMarkTaken: false,
+        ctaTarget: "feelinghub",
       };
   const recoverySummary = useMemo(() => buildRecoveryInsights({
     logs: allLogs,
@@ -1317,69 +1294,16 @@ export default function DashboardScreen({ onNavigate, onRefreshKey }: DashboardS
                 style={({ pressed }) => [
                   styles.simpleDashboardPrimaryButton,
                   pressed && styles.simpleDashboardPrimaryButtonPressed,
-                  { opacity: markingTaken ? 0.6 : 1 },
                 ]}
-                onPress={() => {
-                  if (simpleDashboardState.ctaIsMarkTaken) {
-                    void handleSimpleMarkTaken();
-                    return;
-                  }
-                  onNavigate(simpleDashboardState.ctaTarget);
-                }}
-                disabled={markingTaken}
+                onPress={() => onNavigate(simpleDashboardState.ctaTarget)}
                 accessibilityRole="button"
                 accessibilityLabel={simpleDashboardState.ctaLabel}
-                accessibilityHint={
-                  simpleDashboardState.ctaIsMarkTaken
-                    ? "Records this dose as taken"
-                    : undefined
-                }
               >
-                <Text style={styles.simpleDashboardPrimaryButtonText}>
-                  {markingTaken ? "Saving…" : simpleDashboardState.ctaLabel}
-                </Text>
+                <Text style={styles.simpleDashboardPrimaryButtonText}>{simpleDashboardState.ctaLabel}</Text>
               </Pressable>
-              {simpleDashboardState.ctaIsMarkTaken ? (
-                <Pressable
-                  style={{ marginTop: 12, minHeight: 44, justifyContent: "center" }}
-                  onPress={() => onNavigate("medications")}
-                  accessibilityRole="button"
-                  accessibilityLabel="Open all medications"
-                >
-                  <Text style={[styles.simpleDashboardAppointmentSubtle, { textAlign: "center", color: C.tint, fontWeight: "700" }]}>
-                    See all medications
-                  </Text>
-                </Pressable>
-              ) : null}
             </View>
 
-            {todayAppointment && dueMedication ? (
-              <View style={styles.simpleDashboardCard}>
-                <Text style={styles.simpleDashboardCardTitle}>Next visit</Text>
-                <Text style={styles.simpleDashboardAppointmentName}>{todayAppointment.doctorName || "Appointment"}</Text>
-                <Text style={styles.simpleDashboardAppointmentMeta}>
-                  {[formatTime12h(todayAppointment.time), todayAppointment.specialty].filter(Boolean).join(" · ")}
-                </Text>
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.simpleDashboardPrimaryButton,
-                    pressed && styles.simpleDashboardPrimaryButtonPressed,
-                  ]}
-                  onPress={() => onNavigate("appointments")}
-                  accessibilityRole="button"
-                  accessibilityLabel="View appointment"
-                >
-                  <Text style={styles.simpleDashboardPrimaryButtonText}>View appointment</Text>
-                </Pressable>
-              </View>
-            ) : null}
-
-            <ExpandableSection
-              title="More for today"
-              summary="Health status and extra details"
-            >
-              {renderHealthStatusCard()}
-            </ExpandableSection>
+            {renderHealthStatusCard()}
           </View>
         </ScrollView>
       </View>

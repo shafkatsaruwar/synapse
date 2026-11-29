@@ -1447,12 +1447,10 @@ function createStores(KEYS: KeyMap, profileId: string) {
 
   const settingsStorage = {
     get: async (): Promise<UserSettings> => {
-      // Project Simplicity: new installs default to Simple View.
-      // Legacy completed installs without appMode keep Full via resolveAppMode.
       const defaults: UserSettings = {
         name: "",
         conditions: [],
-        appMode: "simple",
+        appMode: "full",
         ramadanMode: false,
         sickMode: false,
         notificationsDailySummary: true,
@@ -1461,16 +1459,7 @@ function createStores(KEYS: KeyMap, profileId: string) {
       };
       try {
         const raw = await AsyncStorage.getItem(KEYS.SETTINGS);
-        if (!raw) return defaults;
-        const parsed = JSON.parse(raw) as UserSettings;
-        // Relative require avoids circular import with storage consumers.
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
-        const { resolveAppMode } = require("./app-mode-defaults") as typeof import("./app-mode-defaults");
-        return {
-          ...defaults,
-          ...parsed,
-          appMode: resolveAppMode(parsed),
-        };
+        return raw ? { ...defaults, ...JSON.parse(raw) } : defaults;
       } catch (e) {
         console.warn("AsyncStorage settings get failed", e);
         return defaults;
