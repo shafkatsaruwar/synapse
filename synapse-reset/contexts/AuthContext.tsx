@@ -1,6 +1,18 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { Session, User } from "@supabase/supabase-js";
 import { initSupabaseFromStorage, getSupabase, getSupabaseUrl } from "@/lib/supabase";
+import { isAmplifyBackend } from "@/lib/cloud-backend";
+import {
+  amplifyDeleteAccount,
+  amplifyGetSession,
+  amplifyResetPassword,
+  amplifySignIn,
+  amplifySignOut,
+  amplifySignUp,
+  configureAmplifyCloud,
+  type CloudSession,
+  type CloudUser,
+} from "@/lib/amplify-cloud";
 import { mapAuthNetworkError } from "@/lib/auth-network-error";
 import { auditLogger } from "@/lib/audit-logger";
 import { validateInput, AuthRequestSchema } from "@/lib/validation";
@@ -17,8 +29,8 @@ function hostForAuthError(): string {
 }
 
 type AuthContextValue = {
-  session: Session | null;
-  user: User | null;
+  session: Session | CloudSession | null;
+  user: User | CloudUser | null;
   loading: boolean;
   refreshSession: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
@@ -34,8 +46,8 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
-  const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<Session | CloudSession | null>(null);
+  const [user, setUser] = useState<User | CloudUser | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -48,6 +60,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const initAuth = async () => {
       try {
+        if (isAmplifyBackend()) {
+          configureAmplifyCloud();
+          const current = await amplifyGetSession();
+          if (isMounted) {
+            setSession(current);
+            setUser(current?.user ?? null);
+          }
+          return;
+        }
+
         await initSupabaseFromStorage();
         const supabase = getSupabase();
 
@@ -114,6 +136,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     async (email: string, password: string): Promise<{ error: Error | null }> => {
       try {
         const validated = validateInput(AuthRequestSchema, { email, password });
+        if (isAmplifyBackend()) {
+          const result = await amplifySignIn(validated.email, validated.password);
+          if (result.error) {
+            await auditLogger.log("AUTH", "user", "failure", { errorMessage: "Sign in failed" });
+            return result;
+          }
+          const current = await amplifyGetSession();
+          setSession(current);
+          setUser(current?.user ?? null);
+          await auditLogger.log("AUTH", "user", "success", {
+            userId: current?.user.id,
+            details: "Sign in successful",
+          });
+          return { error: null };
+        }
+
         const supabase = getSupabase();
 
         if (!supabase) {
@@ -157,6 +195,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     ): Promise<{ error: Error | null }> => {
       try {
         const validated = validateInput(AuthRequestSchema, { email, password });
+        if (isAmplifyBackend()) {
+          const result = await amplifySignUp(validated.email, validated.password, metadata);
+          if (result.error) {
+            await auditLogger.log("AUTH", "user", "failure", { errorMessage: "Sign up failed" });
+            return result;
+          }
+          await auditLogger.log("AUTH", "user", "success", { details: "User signed up" });
+          return { error: null };
+        }
+
         const supabase = getSupabase();
 
         if (!supabase) {
@@ -221,6 +269,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async (): Promise<void> => {
     try {
+      if (isAmplifyBackend()) {
+        await amplifySignOut();
+        setSession(null);
+        setUser(null);
+        await auditLogger.log("AUTH", "user", "success", { details: "User signed out" });
+        return;
+      }
       const supabase = getSupabase();
       if (supabase) {
         const { error } = await supabase.auth.signOut();
@@ -239,8 +294,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const deleteAccount = useCallback(async (): Promise<{ error: Error | null }> => {
     try {
+      if (!user) return { error: new Error("No account is signed in.") };
+      if (isAmplifyBackend()) {
+        const result = await amplifyDeleteAccount();
+        if (result.error) return result;
+        setSession(null);
+        setUser(null);
+        return { error: null };
+      }
       const supabase = getSupabase();
-      if (!supabase || !user) return { error: new Error("No account is signed in.") };
+      if (!supabase) return { error: new Error("No account is signed in.") };
 
       const { error } = await supabase.functions.invoke("delete-account");
       if (error) {
@@ -266,6 +329,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const resetPassword = useCallback(
     async (email: string): Promise<{ error: Error | null }> => {
       try {
+        if (isAmplifyBackend()) {
+          return amplifyResetPassword(email);
+        }
+
         const supabase = getSupabase();
         if (!supabase) {
           throw new Error("Supabase not initialized");
@@ -300,6 +367,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshSession = useCallback(async (): Promise<void> => {
     try {
+      if (isAmplifyBackend()) {
+        const current = await amplifyGetSession();
+        setSession(current);
+        setUser(current?.user ?? null);
+        return;
+      }
       const supabase = getSupabase();
       if (supabase && session) {
         const { data, error } = await supabase.auth.refreshSession();

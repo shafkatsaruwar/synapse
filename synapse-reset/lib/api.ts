@@ -3,6 +3,8 @@ import { Platform } from "react-native";
 import * as Crypto from "expo-crypto";
 import { z } from "zod";
 import { getSupabase } from "./supabase";
+import { isAmplifyBackend } from "./cloud-backend";
+import { amplifyAccessToken } from "./amplify-cloud";
 import { auditLogger } from "./audit-logger";
 import {
   validateInput,
@@ -44,9 +46,9 @@ function getBaseUrl(): string {
 const BASE = getBaseUrl();
 
 async function getAuthHeaders(): Promise<HeadersInit> {
-  const supabase = getSupabase();
-  const session = await supabase?.auth.getSession();
-  const token = session?.data.session?.access_token;
+  const token = isAmplifyBackend()
+    ? await amplifyAccessToken()
+    : (await getSupabase()?.auth.getSession())?.data.session?.access_token;
 
   const legacyManifest = Constants.manifest as { extra?: Record<string, unknown> } | null | undefined;
   const extra = (Constants.expoConfig?.extra ?? legacyManifest?.extra) as Record<string, unknown> | undefined;

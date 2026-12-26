@@ -38,6 +38,12 @@ yarn-error.*
 *.tsbuildinfo
 .vercel
 
+# AWS Amplify generated outputs (created by sandbox or Hosting)
+amplify_outputs.json
+amplify_outputs.d.ts
+.amplify/
+synapse-reset/amplify_outputs.json
+
 .env
 .cursor/
 server_dist/

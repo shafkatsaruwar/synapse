@@ -6,6 +6,7 @@ import { Platform } from "react-native";
 import * as AppleAuthentication from "expo-apple-authentication";
 import * as Crypto from "expo-crypto";
 import { getSupabase } from "@/lib/supabase";
+import { isAmplifyBackend } from "@/lib/cloud-backend";
 
 export async function isAppleAuthAvailable(): Promise<boolean> {
   if (Platform.OS !== "ios") return false;
@@ -37,6 +38,12 @@ export type AppleSignInResult = {
 export async function signInWithAppleNative(): Promise<AppleSignInResult> {
   if (Platform.OS !== "ios") {
     return { error: new Error("Sign in with Apple is available on iPhone and iPad.") };
+  }
+
+  if (isAmplifyBackend()) {
+    return {
+      error: new Error("Sign in with Apple on Amplify needs the Cognito Apple provider. Use email sign-in until that is configured."),
+    };
   }
 
   const supabase = getSupabase();

@@ -2,6 +2,8 @@ import { AppState } from "react-native";
 import { backupNow } from "@/lib/backup";
 import { subscribeToCloudKitBackupDirty } from "@/lib/cloudkit-backup-scheduler";
 import { getSupabase } from "@/lib/supabase";
+import { isAmplifyBackend } from "@/lib/cloud-backend";
+import { isAmplifyCloudReady } from "@/lib/amplify-cloud";
 
 const DEBOUNCE_MS = 90_000;
 
@@ -10,7 +12,8 @@ let timer: ReturnType<typeof setTimeout> | null = null;
 let inFlight = false;
 
 async function syncIfSignedIn(userId: string): Promise<void> {
-  if (!getSupabase() || inFlight) return;
+  if (inFlight) return;
+  if (isAmplifyBackend() ? !isAmplifyCloudReady() : !getSupabase()) return;
   inFlight = true;
   try {
     const { error } = await backupNow(userId);
