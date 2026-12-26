@@ -1,7 +1,6 @@
-import "react-native-get-random-values";
 import "react-native-url-polyfill/auto";
 import "@/lib/supabase-web-env";
-import { configureAmplifyCloud } from "@/lib/amplify-cloud";
+import { loadAmplifyCloud } from "@/lib/amplify-cloud-loader";
 import React, { useEffect, useState } from "react";
 import { AppState, View, Linking, Platform } from "react-native";
 import { Stack } from "expo-router";
@@ -46,7 +45,7 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    configureAmplifyCloud();
+    void loadAmplifyCloud().then((cloud) => cloud?.configureAmplifyCloud());
     setNotificationHandler();
     setupMedicationCategory();
     setupRetainerCategory();

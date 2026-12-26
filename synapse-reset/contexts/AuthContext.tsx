@@ -2,17 +2,8 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import { Session, User } from "@supabase/supabase-js";
 import { initSupabaseFromStorage, getSupabase, getSupabaseUrl } from "@/lib/supabase";
 import { isAmplifyBackend } from "@/lib/cloud-backend";
-import {
-  amplifyDeleteAccount,
-  amplifyGetSession,
-  amplifyResetPassword,
-  amplifySignIn,
-  amplifySignOut,
-  amplifySignUp,
-  configureAmplifyCloud,
-  type CloudSession,
-  type CloudUser,
-} from "@/lib/amplify-cloud";
+import { loadAmplifyCloud } from "@/lib/amplify-cloud-loader";
+import type { CloudSession, CloudUser } from "@/lib/cloud-session";
 import { mapAuthNetworkError } from "@/lib/auth-network-error";
 import { auditLogger } from "@/lib/audit-logger";
 import { validateInput, AuthRequestSchema } from "@/lib/validation";
@@ -61,8 +52,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const initAuth = async () => {
       try {
         if (isAmplifyBackend()) {
-          configureAmplifyCloud();
-          const current = await amplifyGetSession();
+          const cloud = await loadAmplifyCloud();
+          cloud?.configureAmplifyCloud();
+          const current = cloud ? await cloud.amplifyGetSession() : null;
           if (isMounted) {
             setSession(current);
             setUser(current?.user ?? null);
@@ -137,12 +129,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         const validated = validateInput(AuthRequestSchema, { email, password });
         if (isAmplifyBackend()) {
-          const result = await amplifySignIn(validated.email, validated.password);
+          const cloud = await loadAmplifyCloud();
+          const result = cloud
+            ? await cloud.amplifySignIn(validated.email, validated.password)
+            : { error: new Error("Amplify is not configured in this build.") };
           if (result.error) {
             await auditLogger.log("AUTH", "user", "failure", { errorMessage: "Sign in failed" });
             return result;
           }
-          const current = await amplifyGetSession();
+          const current = cloud ? await cloud.amplifyGetSession() : null;
           setSession(current);
           setUser(current?.user ?? null);
           await auditLogger.log("AUTH", "user", "success", {
@@ -196,7 +191,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         const validated = validateInput(AuthRequestSchema, { email, password });
         if (isAmplifyBackend()) {
-          const result = await amplifySignUp(validated.email, validated.password, metadata);
+          const cloud = await loadAmplifyCloud();
+          const result = cloud
+            ? await cloud.amplifySignUp(validated.email, validated.password, metadata)
+            : { error: new Error("Amplify is not configured in this build.") };
           if (result.error) {
             await auditLogger.log("AUTH", "user", "failure", { errorMessage: "Sign up failed" });
             return result;
@@ -270,7 +268,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = useCallback(async (): Promise<void> => {
     try {
       if (isAmplifyBackend()) {
-        await amplifySignOut();
+        const cloud = await loadAmplifyCloud();
+        await cloud?.amplifySignOut();
         setSession(null);
         setUser(null);
         await auditLogger.log("AUTH", "user", "success", { details: "User signed out" });
@@ -296,7 +295,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       if (!user) return { error: new Error("No account is signed in.") };
       if (isAmplifyBackend()) {
-        const result = await amplifyDeleteAccount();
+        const cloud = await loadAmplifyCloud();
+        const result = cloud
+          ? await cloud.amplifyDeleteAccount()
+          : { error: new Error("Amplify is not configured in this build.") };
         if (result.error) return result;
         setSession(null);
         setUser(null);
@@ -330,7 +332,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     async (email: string): Promise<{ error: Error | null }> => {
       try {
         if (isAmplifyBackend()) {
-          return amplifyResetPassword(email);
+          const cloud = await loadAmplifyCloud();
+          return cloud
+            ? cloud.amplifyResetPassword(email)
+            : { error: new Error("Amplify is not configured in this build.") };
         }
 
         const supabase = getSupabase();
@@ -368,7 +373,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refreshSession = useCallback(async (): Promise<void> => {
     try {
       if (isAmplifyBackend()) {
-        const current = await amplifyGetSession();
+        const cloud = await loadAmplifyCloud();
+        const current = cloud ? await cloud.amplifyGetSession() : null;
         setSession(current);
         setUser(current?.user ?? null);
         return;

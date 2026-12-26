@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { getSupabase } from "@/lib/supabase";
 import { isAmplifyBackend } from "@/lib/cloud-backend";
-import { amplifyBackupNow, amplifyBackupStatus, amplifyRestore } from "@/lib/amplify-cloud";
+import { loadAmplifyCloud } from "@/lib/amplify-cloud-loader";
 import { exportAllData, importAllData, type ExportPayload } from "@/lib/storage-self";
 
 const BACKUP_LAST_SYNC = "fir_backup_last_sync";
@@ -30,7 +30,8 @@ async function setBackupLastSync(value: string): Promise<void> {
 
 export async function getBackupStatus(userId: string): Promise<BackupStatus> {
   if (isAmplifyBackend()) {
-    const status = await amplifyBackupStatus(userId);
+    const cloud = await loadAmplifyCloud();
+    const status = cloud ? await cloud.amplifyBackupStatus(userId) : { hasBackup: false, updatedAt: null };
     const lastStored = await getBackupLastSync();
     return { hasBackup: status.hasBackup, lastSyncedAt: status.updatedAt ?? lastStored };
   }
@@ -75,7 +76,10 @@ export async function backupNow(userId: string): Promise<{ error: Error | null }
     const medicationLogs = Array.isArray(payload.medicationLogs) ? payload.medicationLogs : [];
     const data = buildBackupData(payload);
     if (isAmplifyBackend()) {
-      const result = await amplifyBackupNow(userId, data);
+      const cloud = await loadAmplifyCloud();
+      const result = cloud
+        ? await cloud.amplifyBackupNow(userId, data)
+        : { error: new Error("Amplify is not configured in this build.") };
       if (result.error) return result;
       await setBackupLastSync(new Date().toISOString());
       return { error: null };
@@ -115,7 +119,10 @@ function normalizeRestorePayload(raw: unknown): ExportPayload {
 export async function restoreFromCloud(userId: string): Promise<{ error: Error | null }> {
   try {
     if (isAmplifyBackend()) {
-      const restored = await amplifyRestore(userId);
+      const cloud = await loadAmplifyCloud();
+      const restored = cloud
+        ? await cloud.amplifyRestore(userId)
+        : { data: null, error: new Error("Amplify is not configured in this build.") };
       if (restored.error || !restored.data) return { error: restored.error ?? new Error("No backup found") };
       await importAllData(normalizeRestorePayload(restored.data));
       return { error: null };
