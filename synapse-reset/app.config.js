@@ -162,6 +162,7 @@ module.exports = {
       apiUrl: (process.env.EXPO_PUBLIC_API_URL || process.env.EXPO_PUBLIC_APP_URL || "https://synapse-health.vercel.app").replace(/\/$/, ""),
       EXPO_PUBLIC_SUPABASE_URL: process.env.EXPO_PUBLIC_SUPABASE_URL ?? "",
       EXPO_PUBLIC_SUPABASE_ANON_KEY: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? "",
+      EXPO_PUBLIC_CLOUD_BACKEND: process.env.EXPO_PUBLIC_CLOUD_BACKEND ?? "supabase",
       EXPO_PUBLIC_APP_URL: (process.env.EXPO_PUBLIC_APP_URL ?? "https://synapse-health.vercel.app").replace(/\/$/, ""),
       EXPO_PUBLIC_API_URL: (process.env.EXPO_PUBLIC_API_URL ?? "https://synapse-health.vercel.app").replace(/\/$/, ""),
       EXPO_PUBLIC_DOMAIN: process.env.EXPO_PUBLIC_DOMAIN ?? "",

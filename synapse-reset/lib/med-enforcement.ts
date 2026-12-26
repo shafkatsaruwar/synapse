@@ -13,6 +13,7 @@
  */
 import { featureFlags } from "@/constants/feature-flags";
 import { getSupabase } from "@/lib/supabase";
+import { isAmplifyBackend } from "@/lib/cloud-backend";
 import { DEFAULT_ESCALATION_OFFSETS_MIN, DEFAULT_ENFORCEMENT_SNOOZE_MIN } from "@/constants/med-enforcement-copy";
 import { getDaysAgo, getToday } from "@/lib/date-utils";
 import {
@@ -57,9 +58,14 @@ export async function isMedicationEnforcementActive(): Promise<boolean> {
   if (!featureFlags.medicationEnforcementEnabled) return false;
   // Fail closed: the private entitlement must be granted server-side. A local
   // toggle is never sufficient to expose this owner-only feature.
-  const supabase = getSupabase();
-  if (!supabase) return false;
   try {
+    if (isAmplifyBackend()) {
+      // Amplify entitlement reads are owner-only, and Apple provider mapping
+      // is not live until Cognito Sign in with Apple is configured. Fail closed.
+      return false;
+    }
+    const supabase = getSupabase();
+    if (!supabase) return false;
     const { data: { user } } = await supabase.auth.getUser();
     if (!user?.id) return false;
     // Medication Enforcer is restricted to the owner's Apple-authenticated

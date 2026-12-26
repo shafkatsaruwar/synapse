@@ -1,5 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { getSupabase } from "@/lib/supabase";
+import { isAmplifyBackend } from "@/lib/cloud-backend";
+import { amplifyBackupNow, amplifyBackupStatus, amplifyRestore } from "@/lib/amplify-cloud";
 import { exportAllData, importAllData, type ExportPayload } from "@/lib/storage-self";
 
 const BACKUP_LAST_SYNC = "fir_backup_last_sync";
@@ -27,6 +29,11 @@ async function setBackupLastSync(value: string): Promise<void> {
 }
 
 export async function getBackupStatus(userId: string): Promise<BackupStatus> {
+  if (isAmplifyBackend()) {
+    const status = await amplifyBackupStatus(userId);
+    const lastStored = await getBackupLastSync();
+    return { hasBackup: status.hasBackup, lastSyncedAt: status.updatedAt ?? lastStored };
+  }
   const supabase = getSupabase();
   if (!supabase) return { hasBackup: false, lastSyncedAt: null };
   try {
@@ -63,12 +70,18 @@ function buildBackupData(payload: ExportPayload): Record<string, unknown> {
 
 export async function backupNow(userId: string): Promise<{ error: Error | null }> {
   try {
-    const supabase = getSupabase();
-    if (!supabase) return { error: new Error("Supabase not configured") };
     const payload = await exportAllData();
     const medications = Array.isArray(payload.medications) ? payload.medications : [];
     const medicationLogs = Array.isArray(payload.medicationLogs) ? payload.medicationLogs : [];
     const data = buildBackupData(payload);
+    if (isAmplifyBackend()) {
+      const result = await amplifyBackupNow(userId, data);
+      if (result.error) return result;
+      await setBackupLastSync(new Date().toISOString());
+      return { error: null };
+    }
+    const supabase = getSupabase();
+    if (!supabase) return { error: new Error("Supabase not configured") };
     const { error } = await supabase.from("user_backups").upsert(
       {
         user_id: userId,
@@ -101,6 +114,12 @@ function normalizeRestorePayload(raw: unknown): ExportPayload {
 
 export async function restoreFromCloud(userId: string): Promise<{ error: Error | null }> {
   try {
+    if (isAmplifyBackend()) {
+      const restored = await amplifyRestore(userId);
+      if (restored.error || !restored.data) return { error: restored.error ?? new Error("No backup found") };
+      await importAllData(normalizeRestorePayload(restored.data));
+      return { error: null };
+    }
     const supabase = getSupabase();
     if (!supabase) return { error: new Error("Supabase not configured") };
     const { data, error } = await supabase.from("user_backups").select("data").eq("user_id", userId).maybeSingle();
