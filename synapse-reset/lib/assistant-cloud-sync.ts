@@ -3,7 +3,7 @@ import { backupNow } from "@/lib/backup";
 import { subscribeToCloudKitBackupDirty } from "@/lib/cloudkit-backup-scheduler";
 import { getSupabase } from "@/lib/supabase";
 import { isAmplifyBackend } from "@/lib/cloud-backend";
-import { isAmplifyCloudReady } from "@/lib/amplify-cloud";
+import { loadAmplifyCloud } from "@/lib/amplify-cloud-loader";
 
 const DEBOUNCE_MS = 90_000;
 
@@ -13,7 +13,10 @@ let inFlight = false;
 
 async function syncIfSignedIn(userId: string): Promise<void> {
   if (inFlight) return;
-  if (isAmplifyBackend() ? !isAmplifyCloudReady() : !getSupabase()) return;
+  if (isAmplifyBackend()) {
+    const cloud = await loadAmplifyCloud();
+    if (!cloud?.isAmplifyCloudReady()) return;
+  } else if (!getSupabase()) return;
   inFlight = true;
   try {
     const { error } = await backupNow(userId);

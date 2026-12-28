@@ -14,17 +14,9 @@ import {
 import { downloadData, remove, uploadData } from "aws-amplify/storage";
 import { isAmplifyBackend } from "@/lib/cloud-backend";
 
-export type CloudUser = {
-  id: string;
-  email?: string;
-  user_metadata?: Record<string, unknown>;
-  app_metadata?: { provider?: string; providers?: string[] };
-};
+import type { CloudSession, CloudUser } from "@/lib/cloud-session";
 
-export type CloudSession = {
-  user: CloudUser;
-  access_token?: string;
-};
+export type { CloudSession, CloudUser };
 
 let configured = false;
 

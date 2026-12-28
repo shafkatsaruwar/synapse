@@ -4,7 +4,7 @@ import * as Crypto from "expo-crypto";
 import { z } from "zod";
 import { getSupabase } from "./supabase";
 import { isAmplifyBackend } from "./cloud-backend";
-import { amplifyAccessToken } from "./amplify-cloud";
+import { loadAmplifyCloud } from "./amplify-cloud-loader";
 import { auditLogger } from "./audit-logger";
 import {
   validateInput,
@@ -47,7 +47,7 @@ const BASE = getBaseUrl();
 
 async function getAuthHeaders(): Promise<HeadersInit> {
   const token = isAmplifyBackend()
-    ? await amplifyAccessToken()
+    ? await (await loadAmplifyCloud())?.amplifyAccessToken()
     : (await getSupabase()?.auth.getSession())?.data.session?.access_token;
 
   const legacyManifest = Constants.manifest as { extra?: Record<string, unknown> } | null | undefined;
